@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Map as MapIcon,
@@ -42,6 +42,12 @@ export default function MobileMapView() {
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
     null,
   );
+
+  // Search submissions from the desktop hero arrive as `?q=…`.
+  useEffect(() => {
+    const term = new URLSearchParams(window.location.search).get("q");
+    if (term) setQuery(term);
+  }, []);
 
   const visibleCampaigns = useMemo(() => {
     const q = query.trim().toLowerCase();
