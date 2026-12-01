@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { AlertCircle, CheckCircle2, Info, Sprout } from "lucide-react";
 import { useApp } from "@/lib/store";
 import type { ModalState } from "@/lib/types";
@@ -170,6 +171,8 @@ export default function AppShell({
   initialModal?: ModalState;
 }) {
   const { hydrated, toast, openModal } = useApp();
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const launchedModal = useRef<string | null>(null);
 
   useEffect(() => {
@@ -198,8 +201,22 @@ export default function AppShell({
         <Header />
       </div>
 
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:max-w-7xl md:px-8 md:pb-12">
-        <div className="animate-fade-up">{children}</div>
+      <main
+        className={cn(
+          "mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:max-w-7xl md:px-8",
+          isHome
+            ? "md:flex md:flex-none md:h-[calc(100dvh-4.5rem)] md:min-h-0 md:flex-col md:justify-between md:overflow-hidden md:pb-4 md:pt-0"
+            : "md:pb-12",
+        )}
+      >
+        <div
+          className={cn(
+            "animate-fade-up",
+            isHome && "md:flex md:h-full md:min-h-0 md:flex-col",
+          )}
+        >
+          {children}
+        </div>
       </main>
 
       <ModalRouter />
