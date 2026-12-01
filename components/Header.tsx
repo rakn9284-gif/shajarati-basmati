@@ -2,32 +2,99 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Activity, Bell, Sprout, UserRound } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Activity, Bell, QrCode, Sprout, UserRound } from "lucide-react";
 import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
 
-/** Mobile-first brand header used on the home dashboard and inner pages. */
+type NavLink = {
+  href: string;
+  label: string;
+  aliases?: string[];
+};
+
+const DESKTOP_NAV: NavLink[] = [
+  { href: "/", label: "الرئيسية" },
+  { href: "/map", label: "الخريطة" },
+  { href: "/journal", label: "المجلة", aliases: ["/magazine"] },
+  { href: "/profile", label: "حسابي والإدارة", aliases: ["/admin"] },
+];
+
+/** Mobile-first brand header that expands into a full desktop top navbar. */
 export default function Header() {
   const { lang, toggleLang, user, activities } = useApp();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isActive = (link: NavLink) =>
+    [link.href, ...(link.aliases ?? [])].some((path) =>
+      path === "/"
+        ? pathname === "/"
+        : pathname === path || pathname.startsWith(`${path}/`),
+    );
 
   return (
-    <header className="mb-4 flex items-center justify-between gap-3">
-      <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="حملتي — الرئيسية">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-100 bg-white/95 text-emerald-600 shadow-sm">
-          <Sprout className="size-6" strokeWidth={2.2} />
+    <header className="mb-4 flex items-center justify-between gap-3 md:mx-auto md:mb-0 md:w-full md:max-w-7xl md:gap-4 md:rounded-b-3xl md:border md:border-emerald-100 md:bg-white/95 md:px-8 md:py-2.5 md:shadow-[0_18px_45px_-35px_rgba(6,78,59,0.7)] md:backdrop-blur-xl lg:rounded-3xl lg:py-3">
+      <Link
+        href="/"
+        className="flex min-w-0 items-center gap-2.5 md:shrink-0"
+        aria-label="حملتي — الرئيسية"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-100 bg-white/95 text-emerald-600 shadow-sm md:size-10">
+          <Sprout className="size-6 md:size-5" strokeWidth={2.2} />
         </span>
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-lg font-extrabold tracking-tight text-emerald-950">
+          <span className="block truncate text-lg font-extrabold tracking-tight text-emerald-950 md:text-base">
             حملتي
           </span>
-          <span className="mt-0.5 block truncate text-[10px] font-semibold text-emerald-700/70">
+          <span className="mt-0.5 block truncate text-[10px] font-semibold text-emerald-700/70 md:hidden xl:block">
             — منصة ولاية سكيكدة —
           </span>
         </span>
       </Link>
 
+      {/* Full-width desktop navigation — hidden on the mobile-first layout. */}
+      <nav
+        aria-label="التنقل الرئيسي"
+        className="hidden flex-1 items-center justify-center gap-1 md:flex lg:gap-2"
+      >
+        {DESKTOP_NAV.map((link) => {
+          const active = isActive(link);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2 text-[10.5px] font-bold transition lg:px-4 lg:text-[12px]",
+                active
+                  ? "bg-emerald-50 text-emerald-800"
+                  : "text-emerald-950/55 hover:bg-emerald-50 hover:text-emerald-800",
+              )}
+            >
+              {link.label}
+              {active && (
+                <span className="absolute inset-x-2.5 -bottom-px h-0.5 rounded-full bg-emerald-600 lg:inset-x-4" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
       <div className="flex shrink-0 items-center gap-2">
+        <Link
+          href="/scan"
+          aria-label="مسح QR"
+          className={cn(
+            "hidden items-center gap-1.5 rounded-full bg-emerald-800 px-3 py-2 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-emerald-900 md:inline-flex lg:px-3.5 lg:text-[11px]",
+            pathname === "/scan" && "bg-emerald-950",
+          )}
+        >
+          <QrCode className="size-3.5" strokeWidth={2.1} />
+          مسح QR
+        </Link>
+
         <button
           type="button"
           onClick={toggleLang}

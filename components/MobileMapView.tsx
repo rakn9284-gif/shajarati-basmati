@@ -75,7 +75,7 @@ export default function MobileMapView() {
     : 0;
 
   return (
-    <div className="relative h-[calc(100vh-5rem)] min-h-[520px] overflow-hidden rounded-3xl border border-emerald-100 bg-emerald-50 shadow-sm">
+    <div className="relative h-[calc(100vh-5rem)] min-h-[520px] overflow-hidden rounded-3xl border border-emerald-100 bg-emerald-50 shadow-sm md:h-[calc(100vh-12rem)] md:min-h-[620px]">
       <LeafletMap
         trees={visibleTrees}
         campaigns={visibleCampaigns}
@@ -122,7 +122,7 @@ export default function MobileMapView() {
 
       {/* Bottom slide-up site summary */}
       {selected && (
-        <div className="absolute inset-x-3 bottom-24 z-[500] rounded-3xl border border-emerald-100 bg-white/95 p-4 shadow-[0_-8px_30px_rgba(6,78,59,0.12)] backdrop-blur-md animate-fade-up">
+        <div className="absolute inset-x-3 bottom-24 z-[500] rounded-3xl border border-emerald-100 bg-white/95 p-4 shadow-[0_-8px_30px_rgba(6,78,59,0.12)] backdrop-blur-md animate-fade-up md:bottom-4 md:mx-auto md:max-w-md">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white">
               <Trees className="size-5" />

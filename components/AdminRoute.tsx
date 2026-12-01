@@ -23,7 +23,9 @@ export default function AdminRoute({
 
   return (
     <div className="space-y-4">
-      <Header />
+      <div className="md:hidden">
+        <Header />
+      </div>
 
       <Link
         href="/profile"

@@ -12,7 +12,9 @@ export default function ProfilePage() {
   return (
     <AppShell>
       <div className="space-y-5">
-        <Header />
+        <div className="md:hidden">
+          <Header />
+        </div>
         <Profile />
         <ManagementTools />
       </div>

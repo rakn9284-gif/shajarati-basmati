@@ -6,6 +6,7 @@ import { useApp } from "@/lib/store";
 import type { ModalState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import AuthModal from "./AuthModal";
+import Header from "./Header";
 import TreePassport from "./TreePassport";
 import CampaignSite from "./CampaignSite";
 import QRScanner from "./QRScanner";
@@ -192,7 +193,12 @@ export default function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6">
+      {/* Desktop-only top navigation; mobile keeps each page's compact header. */}
+      <div className="hidden md:sticky md:top-0 md:z-40 md:block">
+        <Header />
+      </div>
+
+      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:max-w-7xl md:px-8 md:pb-12">
         <div className="animate-fade-up">{children}</div>
       </main>
 
