@@ -12,14 +12,20 @@ import type {
   TreeStatus,
 } from "./types";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+// NEXT_PUBLIC_* values are inlined at build time. Preview/CI environments
+// may not provide them, so keep inert placeholders for client creation and
+// use the raw values to decide whether cloud features are actually enabled.
+const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const configuredAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+
+const supabaseUrl = configuredUrl || "https://placeholder.supabase.co";
+const supabaseAnonKey = configuredAnonKey || "placeholder-anon-key";
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 /** True when .env.local carries a full Supabase project configuration. */
 export const isCloudConfigured = () =>
-  supabaseUrl.startsWith("https://") && supabaseAnonKey.length > 20;
+  configuredUrl.startsWith("https://") && configuredAnonKey.length > 20;
 
 /* ------------------------------------------------------------------ */
 /* Row types (snake_case as stored in PostgreSQL)                      */
