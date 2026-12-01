@@ -162,7 +162,7 @@ export default function Header() {
 
       {/* Full-width translucent desktop navbar, mounted globally by AppShell. */}
       <div className="hidden md:flex md:justify-center">
-        <header className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-6 border-x border-b border-emerald-100/80 bg-white/85 px-8 shadow-[0_18px_45px_-35px_rgba(6,78,59,0.55)] backdrop-blur-xl md:rounded-b-3xl">
+        <header className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-6 border-x border-b border-emerald-100/80 bg-white/85 px-8 shadow-[0_18px_45px_-35px_rgba(6,78,59,0.55)] backdrop-blur-xl md:rounded-b-3xl">
           <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="حملتي — الرئيسية">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-[#165127] ring-1 ring-emerald-100">
               <Sprout className="size-6" strokeWidth={2.2} />
