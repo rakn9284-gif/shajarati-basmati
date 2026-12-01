@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Seedling in a soil mound">
+  <defs>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2f5b32" stop-opacity=".26" />
+      <stop offset="100%" stop-color="#2f5b32" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5e3c" />
+      <stop offset="55%" stop-color="#6b4226" />
+      <stop offset="100%" stop-color="#4a2c18" />
+    </linearGradient>
+    <linearGradient id="soilTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a9774d" />
+      <stop offset="100%" stop-color="#71472a" />
+    </linearGradient>
+    <linearGradient id="leafLeft" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1f7a3d" />
+      <stop offset="52%" stop-color="#43a657" />
+      <stop offset="100%" stop-color="#8ed37d" />
+    </linearGradient>
+    <linearGradient id="leafRight" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#176633" />
+      <stop offset="55%" stop-color="#3f9b52" />
+      <stop offset="100%" stop-color="#79c86e" />
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1c6b35" />
+      <stop offset="100%" stop-color="#5db463" />
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="400" cy="682" rx="236" ry="52" fill="url(#shadow)" />
+
+  <path d="M172 642c24-70 108-122 228-122s204 52 228 122c-60 44-140 66-228 66s-168-22-228-66Z" fill="url(#soil)" />
+  <path d="M172 642c34-38 115-66 228-66s194 28 228 66c-58 30-137 46-228 46s-170-16-228-46Z" fill="url(#soilTop)" />
+  <path d="M238 640c46-22 101-34 162-34 58 0 114 12 160 33" fill="none" stroke="#c08a5b" stroke-opacity=".45" stroke-width="7" stroke-linecap="round" />
+
+  <g fill="#3b2617" opacity=".55">
+    <circle cx="300" cy="646" r="7" />
+    <circle cx="356" cy="672" r="5" />
+    <circle cx="462" cy="652" r="6" />
+    <circle cx="520" cy="676" r="5" />
+    <circle cx="410" cy="624" r="4" />
+  </g>
+
+  <path d="M400 540c-4-78-3-148 8-218" fill="none" stroke="url(#stem)" stroke-width="20" stroke-linecap="round" />
+  <path d="M406 430c-30-46-74-76-126-88 8 56 48 102 118 118" fill="url(#leafLeft)" />
+  <path d="M280 342c42 30 80 66 126 118" fill="none" stroke="#d8f0c5" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" />
+  <path d="M412 392c30-48 77-80 132-92-8 58-51 104-126 124" fill="url(#leafRight)" />
+  <path d="M544 300c-45 33-87 70-132 124" fill="none" stroke="#d8f0c5" stroke-opacity=".5" stroke-width="6" stroke-linecap="round" />
+  <path d="M407 330c-16-42-18-80-4-116 26 30 35 70 18 116Z" fill="#8ed37d" />
+  <path d="M405 214c-3 34 0 70 8 116" fill="none" stroke="#d8f0c5" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" />
+</svg>
