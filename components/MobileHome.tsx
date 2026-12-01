@@ -99,11 +99,11 @@ export default function MobileHome() {
 
           <div className="relative">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15">
                 <MapPin className="size-3.5 text-amber-300" />
                 ولاية سكيكدة - 38 بلدية
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15">
                 <Calendar className="size-3.5 text-amber-300" />
                 برنامج التشجير 2026
               </span>
@@ -146,7 +146,7 @@ export default function MobileHome() {
               {canAddCampaign && (
                 <Link
                   href="/campaigns/new"
-                  className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-300/50 bg-emerald-950/40 px-5 py-3 text-[12.5px] font-bold text-white backdrop-blur-sm transition hover:bg-emerald-950/60 active:scale-[0.99]"
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-300/50 bg-emerald-950/40 px-5 py-3 text-[12.5px] font-bold text-white transition hover:bg-emerald-950/60 active:scale-[0.99]"
                 >
                   <Plus className="size-4.5" />
                   إضافة حملة تشجير
@@ -255,7 +255,7 @@ export default function MobileHome() {
 
         <div className="relative mx-auto grid min-h-[460px] w-full max-w-7xl grid-cols-12 items-center gap-8 px-8 lg:min-h-[520px]">
           <div className="col-span-7 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-[12px] font-extrabold text-[#165127] shadow-sm ring-1 ring-emerald-100 backdrop-blur-sm">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-[12px] font-extrabold text-[#165127] shadow-sm ring-1 ring-emerald-100">
               <Leaf className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
               معاً .. لبيئة خضراء ومستقبل أفضل،
             </span>
@@ -414,8 +414,8 @@ export default function MobileHome() {
               className="absolute z-10 -translate-x-1/2 -translate-y-full"
               style={{ top: pin.top, left: pin.left }}
             >
-              <span className="grid size-7 place-items-center rounded-full bg-[#2e7d32] text-white shadow-[0_8px_18px_rgba(0,0,0,0.35)] ring-2 ring-white/90">
-                <Trees className="size-3.5" strokeWidth={2.2} />
+              <span className="grid size-8 place-items-center rounded-full bg-[#2e7d32] text-white shadow-[0_8px_20px_rgba(0,0,0,0.45)] ring-2 ring-white">
+                <Trees className="size-4" strokeWidth={2.4} />
               </span>
               <span className="mx-auto block h-2 w-px bg-[#2e7d32]" />
             </span>
