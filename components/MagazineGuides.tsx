@@ -44,7 +44,7 @@ export default function MagazineGuides() {
         </div>
       </div>
 
-      <div className="grid gap-2.5">
+      <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-4">
         {GUIDES.map((guide) => {
           const Icon = guide.icon;
           return (
