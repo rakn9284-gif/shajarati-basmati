@@ -778,24 +778,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const muni = municipalityById(input.municipalityId);
       if (!muni) return null;
 
-      const count = Math.max(1, Math.min(300, Math.round(input.count)));
+      const speciesList = input.speciesList
+        .map((row) => ({
+          speciesAr: row.speciesAr.trim(),
+          speciesEn: row.speciesEn.trim() || row.speciesAr.trim(),
+          count: Math.round(Number(row.count) || 0),
+        }))
+        .filter((row) => row.speciesAr.length > 0 && row.count >= 1);
+
+      if (speciesList.length === 0) {
+        notify(
+          "أضف نوعاً واحداً على الأقل مع عدد الأشجار.",
+          "Add at least one species with a tree count.",
+          "error",
+        );
+        return null;
+      }
+
+      const count = speciesList.reduce((sum, row) => sum + row.count, 0);
+      if (count < 1 || count > 300) {
+        notify(
+          "إجمالي الأشجار يجب أن يكون بين 1 و300.",
+          "The total number of trees must be between 1 and 300.",
+          "error",
+        );
+        return null;
+      }
+
       const cols =
         input.layout === "grid"
           ? Math.max(1, Math.ceil(Math.sqrt(count)))
           : Math.max(1, Math.min(12, count));
       const startSeq = nextSequence(input.municipalityId);
       const campaignId = `CMP-${muni.code}-${pad3(startSeq)}`;
-      const speciesObj = getSpecies(input.speciesAr, input.speciesEn);
 
-      const newTrees: Tree[] = Array.from({ length: count }, (_, i) => {
+      // Expand the species breakdown into one entry per tree so registered
+      // trees, species statistics and dashboard totals all stay in sync.
+      const assignments = speciesList.flatMap((row) =>
+        Array.from({ length: row.count }, () => ({
+          ar: row.speciesAr,
+          en: row.speciesEn,
+        })),
+      );
+
+      const newTrees: Tree[] = assignments.map((sp, i) => {
         const row = Math.floor(i / cols) + 1;
         const col = (i % cols) + 1;
+        const speciesObj = getSpecies(sp.ar, sp.en);
         return {
           id: `SKK-${muni.code}-${pad3(startSeq + i)}`,
           campaignId,
           municipalityId: input.municipalityId,
-          speciesAr: input.speciesAr,
-          speciesEn: input.speciesEn,
+          speciesAr: sp.ar,
+          speciesEn: sp.en,
           plantedAt: input.date,
           lastWatered: input.date,
           row,
@@ -822,16 +857,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         planted: count,
         layout: input.layout,
         spacing: input.spacing,
-        speciesAr: input.speciesAr,
-        speciesEn: input.speciesEn,
+        speciesAr: speciesList[0].speciesAr,
+        speciesEn: speciesList[0].speciesEn,
+        speciesList,
         lat: input.lat,
         lng: input.lng,
         organizer: input.organizer.trim() || fullName(user),
-        polygon:
-          input.polygon && input.polygon.length >= 3
-            ? input.polygon
-            : undefined,
-        areaSqm: input.areaSqm,
         status: "active",
         createdAt: todayISO(),
       };
@@ -866,7 +897,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [user, notify, nextSequence, pushActivity],
   );
 
-  /** تحديث بيانات الحملة أو حدود موقعها من نموذج التعديل. */
+  /** تحديث بيانات الحملة أو نقطة موقعها من نموذج التعديل. */
   const updateCampaign = useCallback(
     (id: string, patch: Partial<Campaign>) => {
       const existing = campaigns.find((c) => c.id === id);
@@ -887,6 +918,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       const updated: Campaign = { ...existing, ...patch, id: existing.id };
+      if (patch.speciesList) {
+        const cleanList = patch.speciesList
+          .map((row) => ({
+            speciesAr: row.speciesAr.trim(),
+            speciesEn: row.speciesEn.trim() || row.speciesAr.trim(),
+            count: Math.max(1, Math.round(Number(row.count) || 1)),
+          }))
+          .filter((row) => row.speciesAr.length > 0);
+        if (cleanList.length > 0) {
+          updated.speciesList = cleanList;
+          updated.speciesAr = cleanList[0].speciesAr;
+          updated.speciesEn = cleanList[0].speciesEn;
+          updated.target = cleanList.reduce((sum, row) => sum + row.count, 0);
+        }
+      }
       setCampaigns((prev) =>
         prev.map((c) => (c.id === id ? updated : c)),
       );

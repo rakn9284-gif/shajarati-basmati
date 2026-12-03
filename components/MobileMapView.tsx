@@ -16,21 +16,30 @@ import { useApp } from "@/lib/store";
 import { municipalityName } from "@/lib/municipalities";
 import { formatDate } from "@/lib/utils";
 
-const LeafletMap = dynamic(() => import("./LeafletMap"), {
-  ssr: false,
-  loading: () => (
+function MapLoading() {
+  const { t } = useApp();
+  return (
     <div className="grid size-full place-items-center bg-emerald-50">
       <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-700/70">
         <MapIcon className="size-4 animate-pulse" />
-        جارٍ تحميل خريطة ولاية سكيكدة…
+        {t(
+          "جارٍ تحميل خريطة ولاية سكيكدة…",
+          "Loading the Skikda Wilaya map…",
+        )}
       </div>
     </div>
-  ),
+  );
+}
+
+const LeafletMap = dynamic(() => import("./LeafletMap"), {
+  ssr: false,
+  loading: () => <MapLoading />,
 });
 
 export default function MobileMapView() {
   const {
     lang,
+    t,
     trees,
     campaigns,
     municipalities,
@@ -96,8 +105,8 @@ export default function MobileMapView() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ابحث عن موقع أو حملة..."
-            aria-label="ابحث عن موقع أو حملة"
+            placeholder={t("ابحث عن موقع أو حملة...", "Search for a site or campaign…")}
+            aria-label={t("ابحث عن موقع أو حملة", "Search for a site or campaign")}
             className="w-full rounded-full border border-emerald-100 bg-white py-2.5 pe-10 ps-4 text-[11.5px] text-emerald-950 shadow-sm outline-none placeholder:text-emerald-950/35 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100"
           />
         </div>
@@ -109,10 +118,10 @@ export default function MobileMapView() {
               onChange={(event) =>
                 setActiveMunicipality(event.target.value || null)
               }
-              aria-label="فلترة حسب البلدية"
+              aria-label={t("فلترة حسب البلدية", "Filter by municipality")}
               className="min-w-0 flex-1 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-emerald-950 outline-none focus:border-emerald-400"
             >
-              <option value="">38 بلدية — كل الولاية</option>
+              <option value="">{t("38 بلدية — كل الولاية", "38 municipalities — whole wilaya")}</option>
               {municipalities.map((municipality) => (
                 <option key={municipality.id} value={municipality.id}>
                   {lang === "ar" ? municipality.nameAr : municipality.nameEn}
@@ -121,7 +130,7 @@ export default function MobileMapView() {
             </select>
           </label>
           <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[9.5px] font-bold text-emerald-700">
-            {visibleCampaigns.length} موقع
+            {t(`${visibleCampaigns.length} موقع`, `${visibleCampaigns.length} sites`)}
           </span>
         </div>
       </div>
@@ -145,7 +154,7 @@ export default function MobileMapView() {
             <button
               type="button"
               onClick={() => setSelectedCampaignId(null)}
-              aria-label="إغلاق البطاقة"
+              aria-label={t("إغلاق البطاقة", "Close card")}
               className="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"
             >
               <X className="size-3.5" />
@@ -153,7 +162,9 @@ export default function MobileMapView() {
           </div>
 
           <div className="mt-3 rounded-2xl bg-emerald-50/70 px-3 py-2">
-            <p className="text-[9px] text-emerald-950/45">عدد الأشجار</p>
+            <p className="text-[9px] text-emerald-950/45">
+              {t("عدد الأشجار", "Number of trees")}
+            </p>
             <p className="text-[13px] font-extrabold text-emerald-800">
               {selectedTreeCount}
             </p>
@@ -166,14 +177,14 @@ export default function MobileMapView() {
               className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-800 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-900"
             >
               <BookOpen className="size-3.5" />
-              عرض التفاصيل
+              {t("عرض التفاصيل", "View details")}
             </button>
             <Link
               href="/scan"
               className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-2 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-50"
             >
               <QrCode className="size-3.5" />
-              مسح QR
+              {t("مسح QR", "Scan QR")}
             </Link>
           </div>
         </div>

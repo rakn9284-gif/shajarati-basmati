@@ -39,6 +39,7 @@ import {
   SectionHeading,
   StatusPill,
 } from "./ui";
+import SpeciesBadges from "./SpeciesBadges";
 
 const STATUS_FILTERS = [
   { id: "all", ar: "الكل", en: "All" },
@@ -358,6 +359,9 @@ export default function Municipalities() {
                       : "—"}
                   </span>
                 </div>
+                {activeCampaign && (
+                  <SpeciesBadges campaign={activeCampaign} className="mt-2" />
+                )}
               </div>
               {canManage && (
                 <div className="mt-3 flex items-start gap-2 rounded-2xl bg-mint-soft/60 p-3 text-[9.5px] leading-relaxed text-brand-dark/70">

@@ -134,7 +134,9 @@ export default function AuthModal({ initialMode }: { initialMode: "login" | "sig
                 <Sprout className="size-5" />
               </span>
               <div>
-                <p className="font-display text-base font-extrabold">حملتي</p>
+                <p className="font-display text-base font-extrabold">
+                  {t("حملتي", "Hamalati")}
+                </p>
                 <p className="text-[9px] text-mint/70">HAMALATI</p>
               </div>
             </div>

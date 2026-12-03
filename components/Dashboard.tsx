@@ -30,6 +30,7 @@ import { getMunicipality, municipalityName } from "@/lib/municipalities";
 import { isSuperAdminRole, STATUS_META, monthlyPlanting } from "@/lib/data";
 import { Badge, Progress, SectionHeading, StatusPill } from "./ui";
 import { TreeArt } from "./TreeArt";
+import SpeciesBadges from "./SpeciesBadges";
 import Hero from "./Hero";
 import MapView from "./MapView";
 
@@ -491,6 +492,7 @@ function CampaignsCard() {
                 <span className="font-bold text-brand">{percent}%</span>
               </div>
               <Progress value={percent} className="mt-1.5 h-1.5" />
+              <SpeciesBadges campaign={campaign} className="mt-2.5" />
 
               <div className="mt-3 flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-[9.5px] text-charcoal/45">

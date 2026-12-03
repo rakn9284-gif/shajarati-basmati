@@ -16,7 +16,7 @@ import {
 import { useApp } from "@/lib/store";
 import { getMunicipality } from "@/lib/municipalities";
 import { qrDeepLink } from "@/lib/qr";
-import { formatArea, formatDate, formatNumber, polygonAreaSqm } from "@/lib/utils";
+import { formatDate, formatNumber } from "@/lib/utils";
 import { Modal } from "./ui";
 
 /** One printable A4 sign per campaign site — replaces per-tree QR labels. */
@@ -50,8 +50,6 @@ export default function PrintQR({ campaignId }: { campaignId: string }) {
       ]),
     ).values(),
   );
-  const area =
-    campaign.areaSqm ?? (campaign.polygon ? polygonAreaSqm(campaign.polygon) : 0);
   const organizer =
     campaign.organizer?.trim() ||
     muni.adminName ||
@@ -171,8 +169,8 @@ export default function PrintQR({ campaignId }: { campaignId: string }) {
                 },
                 {
                   icon: Ruler,
-                  value: formatArea(area, lang),
-                  label: t("مساحة الموقع التقريبية", "Approximate site area"),
+                  value: `${campaign.spacing} ${t("م", "m")}`,
+                  label: t("تباعد الأشجار", "Tree spacing"),
                 },
               ].map((metric) => {
                 const Icon = metric.icon;
