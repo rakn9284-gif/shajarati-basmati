@@ -179,10 +179,10 @@ export default function MobileHome() {
         </svg>
 
         <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-start px-10">
-          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start md:gap-2 md:pb-14 md:pt-2">
-            <span className="inline-flex items-center gap-2 self-start text-[12px] font-extrabold text-[#165127]">
+          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start md:gap-2 md:pb-4 md:pt-4">
+            <span className="mt-1 mb-2 inline-flex min-h-7 shrink-0 items-center gap-2 self-start rounded-full bg-white/75 px-3.5 py-1.5 text-[12px] font-extrabold leading-none text-[#165127] shadow-sm ring-1 ring-[#165127]/10 backdrop-blur-sm">
               <MapPin className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
-              {t("ولاية سكيكدة - 38 بلدية", "Skikda Wilaya — 38 municipalities")}
+              {t("ولاية سكيكدة - 38 بلدية", "Skikda Province - 38 Municipalities")}
             </span>
 
             <h1 className="text-3xl font-black leading-[1.12] tracking-tight text-[#165127] xl:text-[42px]">
