@@ -17,14 +17,6 @@ import { isPrivilegedRole } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import Header from "./Header";
 
-const MAP_PINS = [
-  { top: "28%", left: "24%" },
-  { top: "42%", left: "58%" },
-  { top: "34%", left: "76%" },
-  { top: "66%", left: "38%" },
-  { top: "72%", left: "68%" },
-] as const;
-
 export default function MobileHome() {
   const router = useRouter();
   const {
@@ -55,7 +47,7 @@ export default function MobileHome() {
 
   const heroSubtitle = t(
     "معاً .. لبيئة خضراء ومستقبل أفضل .",
-    "Together for a greener environment and a better future.",
+    "Together .. for a green environment and a better future.",
   );
 
   const metrics = [
@@ -246,24 +238,22 @@ export default function MobileHome() {
         </svg>
 
         <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-start px-10">
-          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start">
+          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start md:pb-12">
             <span className="inline-flex items-center gap-2 self-start text-[12px] font-extrabold text-[#165127]">
-              <Leaf className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
-              {heroSubtitle}
+              <MapPin className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
+              {t("ولاية سكيكدة - 38 بلدية", "Skikda Wilaya — 38 municipalities")}
             </span>
 
-            <h1 className="text-3xl font-black leading-[1.18] tracking-tight text-[#165127] xl:text-[42px]">
+            <h1 className="text-3xl font-black leading-[1.12] tracking-tight text-[#165127] xl:text-[42px]">
               <span className="block">{t("ندير حملات التشجير،", "We run afforestation campaigns,")}</span>
               <span className="block">
                 {t("ونوثق مواقعها حتى تنمو", "and document their sites so they grow")}
               </span>
             </h1>
 
-            <p className="max-w-lg text-sm font-medium leading-relaxed text-slate-700 xl:text-base">
-              {t(
-                "منصة رقمية موحدة لإدارة حملات التشجير والحفاظ على البيئة في ولاية سكيكدة",
-                "A unified digital platform to manage planting campaigns and protect the environment in Skikda Wilaya.",
-              )}
+            <p className="flex items-center gap-2 text-sm font-bold text-[#2e7d32] xl:text-base">
+              <Leaf className="size-4 shrink-0 text-[#2e7d32]" strokeWidth={2.2} />
+              {heroSubtitle}
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -316,15 +306,15 @@ export default function MobileHome() {
         })}
       </div>
 
-      {/* Desktop action card + Skikda satellite map preview. */}
+      {/* Desktop action card + Skikda terrain map preview. */}
       <div className="mx-auto mb-4 mt-4 hidden w-full max-w-7xl grid-cols-2 gap-6 px-8 md:grid md:h-44 xl:h-48">
         {/* Right card (first in RTL): botanical seedling feature. */}
         <button
           type="button"
           onClick={openCampaignCard}
-          className="group relative flex items-center justify-between overflow-hidden rounded-[26px] bg-gradient-to-l from-[#eef5e8] via-white to-[#f4f8f0] px-7 py-4 text-start shadow-md transition hover:shadow-lg"
+          className="group relative flex items-center overflow-hidden rounded-[26px] bg-gradient-to-l from-[#eef5e8] via-white to-[#f4f8f0] py-4 pe-44 ps-7 text-start shadow-md transition hover:shadow-lg xl:pe-52"
         >
-          <div className="relative z-10 min-w-0 flex-1 pe-4">
+          <div className="relative z-10 min-w-0 flex-1">
             <span className="inline-flex size-8 items-center justify-center rounded-full bg-[#e3f0d8] text-[#2e7d32]">
               <Leaf className="size-4" strokeWidth={2.2} />
             </span>
@@ -335,19 +325,29 @@ export default function MobileHome() {
               {t("معاً نزرع الأمل في سكيكدة", "Together we plant hope in Skikda")}
             </p>
           </div>
-          <Image
-            src="/images/seedling-card.png"
-            alt={t(
-              "شتلة خضراء تنمو من تربة داكنة",
-              "A green seedling sprouting from dark soil",
-            )}
-            width={240}
-            height={240}
-            className="h-24 w-24 shrink-0 object-contain mix-blend-multiply transition duration-500 group-hover:scale-105 xl:h-28 xl:w-28"
-          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 end-0 w-44 overflow-hidden xl:w-52"
+          >
+            <Image
+              src="/images/seedling-card.png"
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 208px, 176px"
+              className="object-cover object-center transition duration-500 group-hover:scale-105"
+            />
+            <span
+              aria-hidden
+              className={
+                isRtl
+                  ? "absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-[#f4f8f0]"
+                  : "absolute inset-0 bg-gradient-to-l from-transparent via-white/15 to-[#f4f8f0]"
+              }
+            />
+          </span>
         </button>
 
-        {/* Left card (second in RTL): Skikda satellite map preview. */}
+        {/* Left card (second in RTL): Skikda terrain map preview. */}
         <Link
           href="/map"
           className="group relative h-full overflow-hidden rounded-[26px] shadow-md"
@@ -359,42 +359,13 @@ export default function MobileHome() {
           <Image
             src="/images/skikda-map-preview.png"
             alt={t(
-              "صورة جوية لولاية سكيكدة وسواحلها وغاباتها",
-              "Aerial view of Skikda Wilaya, its coast and forests",
+              "خريطة تضاريس ولاية سكيكدة على ساحل البحر الأبيض المتوسط",
+              "Terrain map of Skikda Wilaya along the Mediterranean coast",
             )}
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover transition duration-500 group-hover:scale-105"
           />
-          <svg
-            aria-hidden
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full"
-          >
-            <path
-              d="M61 8 C78 10 88 22 85 37 C82 50 89 58 78 69 C69 78 57 86 44 84 C32 82 27 70 21 59 C15 48 18 36 28 27 C39 17 49 7 61 8 Z"
-              fill="none"
-              stroke="white"
-              strokeOpacity="0.92"
-              strokeWidth="1.4"
-            />
-          </svg>
-
-          {MAP_PINS.map((pin, index) => (
-            <span
-              key={index}
-              className="absolute z-10 -translate-x-1/2 -translate-y-full"
-              style={{ top: pin.top, left: pin.left }}
-            >
-              <span className="relative block size-7 rotate-45 rounded-[50%_50%_50%_4px] bg-[#2e7d32] shadow-[0_8px_20px_rgba(0,0,0,0.45)] ring-2 ring-white xl:size-8">
-                <Trees
-                  className="absolute left-1/2 top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 -rotate-45 text-white xl:size-4"
-                  strokeWidth={2.4}
-                />
-              </span>
-            </span>
-          ))}
 
           <span className="absolute start-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-3.5 py-2 text-[11px] font-bold text-white shadow-md">
             <MapPin className="size-3.5" strokeWidth={2.2} />
