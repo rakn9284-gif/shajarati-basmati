@@ -71,7 +71,7 @@ export default function MobileHome() {
   };
 
   return (
-    <div className="space-y-5 md:flex md:h-full md:min-h-0 md:flex-col md:justify-between md:space-y-0">
+    <div className="space-y-5 md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:justify-between md:space-y-0">
       {/* The shell supplies the desktop navbar; mobile keeps this compact header. */}
       <div className="md:hidden">
         <Header />
@@ -186,44 +186,55 @@ export default function MobileHome() {
         </section>
       </div>
 
-      {/* Panoramic split hero — desktop only, matching the reference mockup. */}
-      <section className="relative hidden overflow-hidden md:flex md:min-h-0 md:flex-1 md:flex-col md:justify-center md:py-6 lg:py-8">
-        <div aria-hidden className="absolute inset-0 bg-[#f4f8ef]">
+      {/* Full-bleed panoramic hero — desktop only, matching the reference mockup. */}
+      <section className="relative hidden w-full overflow-hidden bg-[#f8fbf5] md:flex md:min-h-0 md:flex-1 md:items-center">
+        <div aria-hidden className="absolute inset-y-0 left-0 w-full bg-[#eef4e5] md:w-[55%]">
           <Image
             src="/images/hero-seedling.jpg"
             alt=""
             fill
             priority
-            sizes="100vw"
-            className="object-cover object-[28%_center]"
+            sizes="(min-width: 768px) 55vw, 100vw"
+            className="object-cover object-center"
           />
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#f8fbf5]/40" />
         </div>
-
-        {/* Soft sage mist transition over the right-hand content column. */}
         <div
           aria-hidden
-          className="absolute inset-y-0 end-0 w-[68%] bg-gradient-to-l from-[#f8fbf5] via-[#f8fbf5]/95 to-transparent"
+          className="absolute inset-y-0 right-0 w-[52%] bg-gradient-to-l from-[#f8fbf5] via-[#f8fbf5]/90 to-transparent"
         />
+
+        {/* Multi-layered organic arc sweeping from top-centre to bottom-left. */}
         <svg
           aria-hidden
-          viewBox="0 0 1440 520"
+          viewBox="0 0 1440 600"
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
           <path
-            d="M1440 0 L1440 520 L790 520 C650 435 555 335 610 235 C665 135 715 65 665 0 Z"
+            d="M1440 0 L1440 600 L510 600 C645 500 790 405 842 320 C894 235 858 112 800 0 Z"
             fill="#f8fbf5"
-            fillOpacity="0.96"
+            fillOpacity="0.97"
           />
           <path
-            d="M1440 0 L1440 520 C1210 500 1015 445 820 325 C650 218 470 150 665 0"
+            d="M1440 0 L1440 600 L640 600 C770 505 900 410 948 320 C996 230 962 112 900 0 Z"
+            fill="#eef7e8"
+            fillOpacity="0.60"
+          />
+          <path
+            d="M1440 0 L1440 600 L770 600 C885 510 1000 415 1050 320 C1100 225 1065 110 1010 0 Z"
+            fill="#ffffff"
+            fillOpacity="0.45"
+          />
+          <path
+            d="M800 0 C858 112 894 235 842 320 C790 405 645 500 510 600"
             stroke="#165127"
-            strokeOpacity="0.09"
+            strokeOpacity="0.10"
             strokeWidth="3"
             fill="none"
           />
           <path
-            d="M1440 0 L1440 520 C1290 476 1120 395 950 275 C805 172 660 112 700 0"
+            d="M900 0 C962 112 996 230 948 320 C900 410 770 505 640 600"
             stroke="#165127"
             strokeOpacity="0.055"
             strokeWidth="2"
@@ -231,41 +242,42 @@ export default function MobileHome() {
           />
         </svg>
 
-        {/* Botanical leaves framing the outer edges. */}
+        {/* Botanical leaves peeking from the far-left edge and bottom-right corner. */}
         <svg
           aria-hidden
-          viewBox="0 0 220 520"
+          viewBox="0 0 220 600"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute -start-10 inset-y-0 h-full w-64 text-[#165127]/10"
+          className="pointer-events-none absolute -left-12 inset-y-0 h-full w-56 text-[#165127]/10"
         >
-          <path d="M-10 470C25 410 32 330 18 250C70 300 78 380 52 470Z" fill="currentColor" />
-          <path d="M24 330C70 280 130 260 186 274C140 320 82 342 24 330Z" fill="currentColor" />
-          <path d="M8 190C42 140 88 112 140 108C112 160 64 192 8 190Z" fill="currentColor" />
-          <path d="M-8 90C24 54 62 34 102 32C82 72 44 96-8 90Z" fill="currentColor" />
+          <path d="M-10 540C30 470 38 380 22 290C80 345 90 435 60 540Z" fill="currentColor" />
+          <path d="M22 380C75 325 142 302 205 318C152 370 88 396 22 380Z" fill="currentColor" />
+          <path d="M10 225C50 168 102 136 162 132C130 190 75 228 10 225Z" fill="currentColor" />
+          <path d="M-6 105C30 62 73 38 120 36C97 82 52 112-6 105Z" fill="currentColor" />
         </svg>
         <svg
           aria-hidden
-          viewBox="0 0 220 520"
+          viewBox="0 0 260 180"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute -end-12 inset-y-0 h-full w-56 text-[#2e7d32]/10"
+          className="pointer-events-none absolute -right-6 bottom-0 h-32 w-56 text-[#2e7d32]/10 lg:h-40 lg:w-72"
         >
-          <path d="M230 480C190 420 182 340 196 260C144 310 136 390 162 480Z" fill="currentColor" />
-          <path d="M196 320C150 270 90 250 34 264C80 310 138 332 196 320Z" fill="currentColor" />
+          <path d="M270 190C205 160 160 112 150 50C210 84 248 140 252 190Z" fill="currentColor" />
+          <path d="M228 150C165 132 105 138 58 166C112 190 182 184 228 150Z" fill="currentColor" />
+          <path d="M-10 190C45 148 106 132 170 138C132 174 64 192-10 190Z" fill="currentColor" />
         </svg>
 
-        <div className="relative mx-auto grid w-full max-w-7xl grid-cols-12 items-center gap-8 px-8 md:h-full md:min-h-0">
-          <div className="col-span-7 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3.5 py-1.5 text-[11px] font-extrabold text-[#165127] shadow-sm ring-1 ring-emerald-100">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-12 px-10">
+          <div className="col-span-6 flex flex-col justify-center gap-2.5 pb-8 text-right">
+            <span className="inline-flex items-center gap-2 self-start text-[12px] font-extrabold text-[#165127]">
               <Leaf className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
               معاً .. لبيئة خضراء ومستقبل أفضل،
             </span>
 
-            <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-snug tracking-tight text-[#165127] lg:text-4xl">
+            <h1 className="text-3xl font-black leading-[1.18] tracking-tight text-[#165127] xl:text-[42px]">
               <span className="block">ندير حملات التشجير،</span>
               <span className="block">ونوثق مواقعها حتى تنمو</span>
             </h1>
 
-            <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-emerald-950/60 lg:text-sm">
+            <p className="text-sm font-medium leading-relaxed text-slate-700 xl:text-base">
               منصة رقمية موحدة لإدارة حملات التشجير والحفاظ على البيئة في ولاية
               سكيكدة
             </p>
@@ -273,7 +285,7 @@ export default function MobileHome() {
             <form
               onSubmit={handleSearch}
               role="search"
-              className="mt-4 flex h-11 w-full max-w-xl items-center rounded-full bg-white px-5 shadow-md ring-1 ring-emerald-100 transition focus-within:ring-2 focus-within:ring-emerald-300"
+              className="mt-1 flex h-11 w-full max-w-md self-start items-center rounded-full border border-emerald-900/10 bg-white px-4 shadow-md transition focus-within:ring-2 focus-within:ring-emerald-300"
             >
               <Search className="size-5 shrink-0 text-emerald-700/55" strokeWidth={2} />
               <input
@@ -297,7 +309,7 @@ export default function MobileHome() {
       </section>
 
       {/* Floating live metrics overlapping the hero's bottom edge. */}
-      <div className="relative z-20 -mt-10 mx-auto hidden max-w-5xl grid-cols-3 gap-4 md:-mt-7 md:grid lg:gap-6">
+      <div className="relative z-20 -mt-7 mx-auto hidden w-full max-w-6xl grid-cols-3 gap-6 px-8 md:grid">
         {[
           {
             value: `${successRate}%`,
@@ -305,7 +317,7 @@ export default function MobileHome() {
             icon: Leaf,
           },
           {
-            value: `+${volunteerCount}`,
+            value: `${volunteerCount}+`,
             label: "متطوع نشط",
             icon: Users,
           },
@@ -319,19 +331,21 @@ export default function MobileHome() {
           return (
             <div
               key={metric.label}
-              className="relative flex items-center justify-between overflow-hidden rounded-3xl bg-white px-6 py-4 shadow-lg ring-1 ring-emerald-100 md:px-5 md:py-2.5"
+              className="flex items-center justify-between rounded-[26px] border border-emerald-50 bg-white px-6 py-3 shadow-[0_10px_30px_rgba(22,81,39,0.10)]"
             >
-              <span className="absolute inset-y-3 start-0 w-1 rounded-full bg-[#165127]/65" />
-              <div>
-                <p className="text-2xl font-extrabold leading-none text-[#165127] md:text-xl lg:text-2xl">
-                  {metric.value}
-                </p>
-                <p className="mt-1.5 text-[11.5px] font-semibold text-emerald-950/50 md:mt-1 md:text-[10.5px] lg:text-[11.5px]">
-                  {metric.label}
-                </p>
+              <div className="flex items-center gap-3">
+                <span className="h-9 w-1 shrink-0 rounded-full bg-[#165127]" />
+                <div>
+                  <p className="text-2xl font-black leading-none text-slate-900 xl:text-3xl">
+                    {metric.value}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-slate-500">
+                    {metric.label}
+                  </p>
+                </div>
               </div>
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-[#2e7d32] md:size-9">
-                <Icon className="size-5 md:size-4" strokeWidth={2} />
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] text-[#2e7d32]">
+                <Icon className="size-6" strokeWidth={2} />
               </span>
             </div>
           );
@@ -339,51 +353,47 @@ export default function MobileHome() {
       </div>
 
       {/* Desktop action card + Skikda satellite map preview. */}
-      <div className="mx-auto mt-8 hidden max-w-6xl grid-cols-2 gap-6 md:mt-4 md:grid md:h-40 lg:h-44">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#e8f5d6] to-[#d9edc2] p-7 shadow-md md:p-5">
-          <div className="relative z-10 flex items-center justify-between gap-5">
-            <div className="relative shrink-0">
-              <Image
-                src="/images/seedling-mini.svg"
-                alt="شتلة تنمو من التربة"
-                width={180}
-                height={180}
-                unoptimized
-                className="h-24 w-24 shrink-0 drop-shadow-[0_18px_22px_rgba(22,81,39,0.22)] lg:h-28 lg:w-28"
-              />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-[17px] font-extrabold leading-snug text-[#165127] lg:text-xl">
-                أضف حملة تشجير جديدة
-              </h2>
-              <p className="mt-1 text-[11px] font-medium text-emerald-900/55 lg:text-xs">
-                معاً نزرع الأمل في سكيكدة
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {canAddCampaign && (
-                  <Link
-                    href="/campaigns/new"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#165127] px-5 py-2 text-[11px] font-bold text-white shadow-md transition hover:bg-emerald-900 active:scale-[0.99] lg:px-6 lg:py-2.5 lg:text-xs"
-                  >
-                    <Plus className="size-4" strokeWidth={2.4} />
-                    إضافة حملة
-                  </Link>
-                )}
+      <div className="mx-auto mb-4 mt-4 hidden w-full max-w-7xl grid-cols-2 gap-6 px-8 md:grid md:h-44 xl:h-48">
+        <div className="relative flex items-center justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#e7f4d4] via-[#eef7df] to-[#d9ecc2] px-5 py-4 shadow-md xl:px-7 xl:py-5">
+          <Image
+            src="/images/seedling-mini.svg"
+            alt="شتلة تنمو من التربة"
+            width={180}
+            height={180}
+            unoptimized
+            className="h-20 w-20 shrink-0 object-contain drop-shadow-[0_18px_22px_rgba(22,81,39,0.22)] xl:h-24 xl:w-24"
+          />
+          <div className="min-w-0 flex-1 pr-4 text-right">
+            <h2 className="text-xl font-black leading-snug text-[#165127] xl:text-2xl">
+              أضف حملة تشجير جديدة
+            </h2>
+            <p className="mb-3 text-xs text-slate-700 xl:text-sm">
+              معاً نزرع الأمل في سكيكدة
+            </p>
+            <div className="flex items-center gap-2 xl:gap-3">
+              {canAddCampaign && (
                 <Link
-                  href="/scan"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-[#165127] bg-white px-5 py-2 text-[11px] font-bold text-[#165127] transition hover:bg-emerald-50 active:scale-[0.99] lg:px-6 lg:py-2.5 lg:text-xs"
+                  href="/campaigns/new"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-3 py-2 text-[11px] font-bold text-white shadow-md transition hover:bg-[#113f1e] xl:gap-2 xl:px-7 xl:py-2.5 xl:text-sm"
                 >
-                  <QrCode className="size-4" strokeWidth={2.2} />
-                  امسح QR
+                  <Plus className="size-4" strokeWidth={2.4} />
+                  إضافة حملة
                 </Link>
-              </div>
+              )}
+              <Link
+                href="/scan"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#165127] bg-white px-2.5 py-2 text-[11px] font-bold text-[#165127] transition hover:bg-emerald-50 xl:gap-2 xl:px-6 xl:py-2.5 xl:text-sm"
+              >
+                <QrCode className="size-4" strokeWidth={2.2} />
+                امسح QR
+              </Link>
             </div>
           </div>
         </div>
 
         <Link
           href="/map"
-          className="group relative min-h-[210px] overflow-hidden rounded-3xl shadow-md ring-1 ring-emerald-100 md:h-full md:min-h-0"
+          className="group relative h-full overflow-hidden rounded-[28px] shadow-md"
           aria-label="عرض خريطة ولاية سكيكدة"
         >
           <Image
@@ -403,8 +413,8 @@ export default function MobileHome() {
               d="M61 8 C78 10 88 22 85 37 C82 50 89 58 78 69 C69 78 57 86 44 84 C32 82 27 70 21 59 C15 48 18 36 28 27 C39 17 49 7 61 8 Z"
               fill="none"
               stroke="white"
-              strokeOpacity="0.88"
-              strokeWidth="1.2"
+              strokeOpacity="0.92"
+              strokeWidth="1.4"
             />
           </svg>
 
@@ -414,14 +424,16 @@ export default function MobileHome() {
               className="absolute z-10 -translate-x-1/2 -translate-y-full"
               style={{ top: pin.top, left: pin.left }}
             >
-              <span className="grid size-7 place-items-center rounded-full bg-[#2e7d32] text-white shadow-[0_8px_20px_rgba(0,0,0,0.45)] ring-2 ring-white lg:size-8">
-                <Trees className="size-3.5 lg:size-4" strokeWidth={2.4} />
+              <span className="relative block size-7 rotate-45 rounded-[50%_50%_50%_4px] bg-[#2e7d32] shadow-[0_8px_20px_rgba(0,0,0,0.45)] ring-2 ring-white xl:size-8">
+                <Trees
+                  className="absolute left-1/2 top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 -rotate-45 text-white xl:size-4"
+                  strokeWidth={2.4}
+                />
               </span>
-              <span className="mx-auto block h-1.5 w-px bg-[#2e7d32]" />
             </span>
           ))}
 
-          <span className="absolute start-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-3 py-1.5 text-[10px] font-bold text-white shadow-md">
+          <span className="absolute start-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-3.5 py-2 text-[11px] font-bold text-white shadow-md">
             <MapPin className="size-3.5" strokeWidth={2.2} />
             ولاية سكيكدة
           </span>

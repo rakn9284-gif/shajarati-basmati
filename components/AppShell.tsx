@@ -203,10 +203,10 @@ export default function AppShell({
 
       <main
         className={cn(
-          "mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:max-w-7xl md:px-8",
+          "mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6",
           isHome
-            ? "md:flex md:flex-none md:h-[calc(100dvh-4.5rem)] md:min-h-0 md:flex-col md:justify-between md:overflow-hidden md:pb-4 md:pt-0"
-            : "md:pb-12",
+            ? "md:mx-0 md:flex md:flex-none md:h-[calc(100dvh-4rem)] md:max-w-none md:min-h-0 md:flex-col md:overflow-hidden md:px-0 md:pb-0 md:pt-0"
+            : "md:max-w-7xl md:px-8 md:pb-12",
         )}
       >
         <div
