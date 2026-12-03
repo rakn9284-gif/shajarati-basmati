@@ -238,7 +238,7 @@ export default function MobileHome() {
         </svg>
 
         <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-start px-10">
-          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start md:pb-12">
+          <div className="flex w-full max-w-xl flex-col gap-3 pb-8 text-start md:gap-2 md:pb-14 md:pt-2">
             <span className="inline-flex items-center gap-2 self-start text-[12px] font-extrabold text-[#165127]">
               <MapPin className="size-4 text-[#2e7d32]" strokeWidth={2.2} />
               {t("ولاية سكيكدة - 38 بلدية", "Skikda Wilaya — 38 municipalities")}
@@ -256,7 +256,7 @@ export default function MobileHome() {
               {heroSubtitle}
             </p>
 
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="mt-2 flex flex-wrap items-center gap-3 md:mt-0">
               {canAddCampaign && (
                 <Link
                   href="/campaigns/new"
@@ -279,13 +279,13 @@ export default function MobileHome() {
       </section>
 
       {/* Floating live metrics overlapping the hero's bottom edge. */}
-      <div className="relative z-20 -mt-8 mx-auto hidden w-full max-w-6xl grid-cols-3 gap-6 px-8 md:grid">
+      <div className="relative z-20 mx-auto hidden w-full max-w-6xl grid-cols-3 gap-6 px-8 md:-mt-4 md:grid">
         {metrics.map((metric) => {
           const Icon = metric.icon;
           return (
             <div
               key={metric.label}
-              className="flex items-center justify-between rounded-[24px] bg-white px-6 py-3 shadow-lg"
+              className="flex items-center justify-between rounded-[24px] bg-white px-6 py-2.5 shadow-lg"
             >
               <div className="flex items-center gap-3">
                 <span className="h-9 w-1 shrink-0 rounded-full bg-[#165127]" />
