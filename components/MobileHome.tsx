@@ -10,8 +10,6 @@ import {
   MapPin,
   Plus,
   QrCode,
-  Trees,
-  Users,
 } from "lucide-react";
 import { isPrivilegedRole } from "@/lib/data";
 import { useApp } from "@/lib/store";
@@ -19,21 +17,11 @@ import Header from "./Header";
 
 export default function MobileHome() {
   const router = useRouter();
-  const {
-    stats,
-    user,
-    openModal,
-    lang,
-    t,
-  } = useApp();
+  const { user, openModal, lang, t } = useApp();
 
   // Add-campaign is strictly admin-only: Super Admin (or legacy state admin)
   // and Municipality Admin. Volunteers and guests never see the CTA.
   const canAddCampaign = isPrivilegedRole(user?.role);
-
-  const successRate = stats.survivalRate || 100;
-  const volunteerCount = stats.volunteers || 32;
-  const treeCount = stats.totalTrees || 64;
 
   const isRtl = lang === "ar";
 
@@ -49,24 +37,6 @@ export default function MobileHome() {
     "معاً .. لبيئة خضراء ومستقبل أفضل .",
     "Together .. for a green environment and a better future.",
   );
-
-  const metrics = [
-    {
-      value: `${successRate}%`,
-      label: t("معدل النجاح", "Success rate"),
-      icon: Leaf,
-    },
-    {
-      value: `${volunteerCount}+`,
-      label: t("متطوع نشط", "Active volunteers"),
-      icon: Users,
-    },
-    {
-      value: `${treeCount}`,
-      label: t("شجرة مسجلة", "Registered trees"),
-      icon: Trees,
-    },
-  ];
 
   return (
     <div className="space-y-5 md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:justify-between md:space-y-0">
@@ -152,35 +122,6 @@ export default function MobileHome() {
                   {t("إضافة حملة تشجير", "Add a planting campaign")}
                 </Link>
               )}
-            </div>
-
-            <div className="mt-6 grid grid-cols-3 border-t border-white/20 pt-4">
-              <div className="flex flex-col items-center gap-1 px-1 text-center">
-                <span className="flex items-center gap-1.5 text-lg font-extrabold leading-none text-white">
-                  <Leaf className="size-4 text-amber-300" />
-                  {successRate}%
-                </span>
-                <span className="mt-1 text-[9.5px] font-medium text-emerald-50/70">
-                  {t("معدل النجاح", "Success rate")}
-                </span>
-              </div>
-              <div className="flex flex-col items-center gap-1 border-x border-white/20 px-1 text-center">
-                <span className="flex items-center gap-1.5 text-lg font-extrabold leading-none text-white">
-                  <Users className="size-4 text-amber-300" />+{volunteerCount}
-                </span>
-                <span className="mt-1 text-[9.5px] font-medium text-emerald-50/70">
-                  {t("متطوع نشط", "Active volunteers")}
-                </span>
-              </div>
-              <div className="flex flex-col items-center gap-1 px-1 text-center">
-                <span className="flex items-center gap-1.5 text-lg font-extrabold leading-none text-white">
-                  <Trees className="size-4 text-amber-300" />
-                  {treeCount}
-                </span>
-                <span className="mt-1 text-[9.5px] font-medium text-emerald-50/70">
-                  {t("شجرة مسجلة", "Registered trees")}
-                </span>
-              </div>
             </div>
           </div>
         </section>
@@ -278,36 +219,8 @@ export default function MobileHome() {
         </div>
       </section>
 
-      {/* Floating live metrics overlapping the hero's bottom edge. */}
-      <div className="relative z-20 mx-auto hidden w-full max-w-6xl grid-cols-3 gap-6 px-8 md:-mt-4 md:grid">
-        {metrics.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <div
-              key={metric.label}
-              className="flex items-center justify-between rounded-[24px] bg-white px-6 py-2.5 shadow-lg"
-            >
-              <div className="flex items-center gap-3">
-                <span className="h-9 w-1 shrink-0 rounded-full bg-[#165127]" />
-                <div>
-                  <p className="text-2xl font-black leading-none text-slate-900 xl:text-3xl">
-                    {metric.value}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-slate-500">
-                    {metric.label}
-                  </p>
-                </div>
-              </div>
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] text-[#2e7d32]">
-                <Icon className="size-6" strokeWidth={2} />
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
       {/* Desktop action card + Skikda terrain map preview. */}
-      <div className="mx-auto mb-4 mt-4 hidden w-full max-w-7xl grid-cols-2 gap-6 px-8 md:grid md:h-44 xl:h-48">
+      <div className="mx-auto mb-4 mt-4 hidden w-full max-w-7xl grid-cols-2 gap-6 px-8 md:mt-6 md:mb-5 md:grid md:h-48 xl:h-52">
         {/* Right card (first in RTL): botanical seedling feature. */}
         <button
           type="button"
