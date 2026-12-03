@@ -60,6 +60,13 @@ export interface Tree {
   photo?: string;
 }
 
+/** One row of the multi-species breakdown for a campaign. */
+export interface SpeciesCount {
+  speciesAr: string;
+  speciesEn: string;
+  count: number;
+}
+
 export interface Campaign {
   id: string;
   nameAr: string;
@@ -70,15 +77,18 @@ export interface Campaign {
   planted: number;
   layout: LayoutMode;
   spacing: number;
+  /** Primary species (first row of the species breakdown). */
   speciesAr: string;
   speciesEn: string;
+  /** Full per-species breakdown with quantities. */
+  speciesList?: SpeciesCount[];
   lat: number;
   lng: number;
   /** الجهة المنظمة للحملة — تظهر في بطاقة الموقع واللافتة الميدانية */
   organizer?: string;
-  /** حدود موقع التشجير بصيغة [خط العرض، خط الطول] */
+  /** @deprecated Legacy field kept only so older persisted campaigns still load. */
   polygon?: [number, number][];
-  /** المساحة التقريبية للمضلع بالمتر المربع */
+  /** @deprecated Legacy field kept only so older persisted campaigns still load. */
   areaSqm?: number;
   status: "planned" | "active" | "completed";
   createdAt: string;
@@ -158,16 +168,13 @@ export interface CampaignInput {
   nameEn: string;
   municipalityId: string;
   date: string;
-  count: number;
   layout: LayoutMode;
   spacing: number;
-  speciesAr: string;
-  speciesEn: string;
+  /** Multi-species selection with per-species quantities. */
+  speciesList: SpeciesCount[];
   lat: number;
   lng: number;
   organizer: string;
-  polygon?: [number, number][];
-  areaSqm?: number;
 }
 
 export interface TreeInput {

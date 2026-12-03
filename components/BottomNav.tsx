@@ -3,30 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Home, MapPin, QrCode, User } from "lucide-react";
+import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type NavLink = {
   href: string;
-  label: string;
+  ar: string;
+  en: string;
   icon: typeof Home;
 };
 
 const LINKS: NavLink[] = [
-  { href: "/", label: "الرئيسية", icon: Home },
-  { href: "/map", label: "الخريطة", icon: MapPin },
-  { href: "/magazine", label: "المجلة", icon: BookOpen },
-  { href: "/profile", label: "حسابي", icon: User },
+  { href: "/", ar: "الرئيسية", en: "Home", icon: Home },
+  { href: "/map", ar: "الخريطة", en: "Map", icon: MapPin },
+  { href: "/magazine", ar: "المجلة", en: "Magazine", icon: BookOpen },
+  { href: "/profile", ar: "حسابي", en: "My account", icon: User },
 ];
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const { t } = useApp();
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <nav
-      aria-label="التنقل الرئيسي"
+      aria-label={t("التنقل الرئيسي", "Main navigation")}
       className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-lg rounded-t-3xl border-t border-emerald-100 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur-md md:hidden"
     >
       <div className="grid grid-cols-5 items-end">
@@ -53,7 +56,7 @@ export default function BottomNav() {
                   active ? "text-emerald-700" : "text-emerald-950/50",
                 )}
               >
-                {item.label}
+                {t(item.ar, item.en)}
               </span>
               {active && (
                 <span className="absolute -bottom-0.5 h-0.5 w-6 rounded-full bg-emerald-700" />
@@ -62,11 +65,11 @@ export default function BottomNav() {
           );
         })}
 
-        {/* زر المسح العائم في المنتصف — أيقونة فقط بدون نص */}
+        {/* Floating centre scan button — icon only. */}
         <div className="relative flex items-center justify-center">
           <Link
             href="/scan"
-            aria-label="مسح كو آر"
+            aria-label={t("مسح كو آر", "Scan QR")}
             className={cn(
               "relative -top-6 grid size-16 place-items-center rounded-full bg-gradient-to-tr from-emerald-800 to-emerald-600 text-white shadow-lg ring-4 ring-white outline outline-2 outline-amber-400 transition active:scale-95",
               pathname === "/scan" && "from-emerald-950 to-emerald-700",
@@ -99,7 +102,7 @@ export default function BottomNav() {
                   active ? "text-emerald-700" : "text-emerald-950/50",
                 )}
               >
-                {item.label}
+                {t(item.ar, item.en)}
               </span>
               {active && (
                 <span className="absolute -bottom-0.5 h-0.5 w-6 rounded-full bg-emerald-700" />

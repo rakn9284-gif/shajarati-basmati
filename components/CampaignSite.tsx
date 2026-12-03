@@ -10,7 +10,6 @@ import {
   MapPin,
   Printer,
   QrCode,
-  Ruler,
   Sprout,
   TreePine,
   Users,
@@ -18,14 +17,10 @@ import {
 import { useApp } from "@/lib/store";
 import { getMunicipality } from "@/lib/municipalities";
 import { qrDeepLink } from "@/lib/qr";
-import {
-  formatArea,
-  formatDate,
-  formatNumber,
-  polygonAreaSqm,
-} from "@/lib/utils";
+import { formatDate, formatNumber } from "@/lib/utils";
 import type { Campaign } from "@/lib/types";
 import { Badge, Modal, Progress } from "./ui";
+import SpeciesBadges from "./SpeciesBadges";
 
 const STATUS: Record<
   Campaign["status"],
@@ -83,8 +78,6 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
 
   const muni = getMunicipality(campaign.municipalityId);
   const status = STATUS[campaign.status];
-  const area =
-    campaign.areaSqm ?? (campaign.polygon ? polygonAreaSqm(campaign.polygon) : 0);
   const organizer =
     campaign.organizer?.trim() ||
     muni.adminName ||
@@ -112,9 +105,9 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
       icon: Sprout,
     },
     {
-      label: t("مساحة الموقع", "Site area"),
-      value: formatArea(area, lang),
-      icon: Ruler,
+      label: t("البلدية", "Municipality"),
+      value: muni.code,
+      icon: MapPin,
     },
     {
       label: t("المستهدف", "Target"),
@@ -151,7 +144,7 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
                 }
                 className="rounded-full border border-line bg-white px-3.5 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
               >
-                {t("تعديل حدود الموقع", "Edit site boundary")}
+                {t("تعديل الحملة", "Edit campaign")}
               </button>
             )}
             {isAdmin && (
@@ -207,6 +200,7 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
               <p className="mt-1.5 font-mono text-[10px] tracking-wide text-mint/70" dir="ltr">
                 {campaign.id}
               </p>
+              <SpeciesBadges campaign={campaign} className="mt-2.5" />
             </div>
             <div className="flex flex-col items-center gap-1.5">
               <div className="rounded-xl bg-white p-2">
@@ -279,32 +273,34 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
 
           <div className="rounded-2xl border border-line/70 bg-white p-4">
             <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-forest">
-              <Ruler className="size-3.5 text-brand" />
-              {t("حدود الموقع", "Site boundary")}
+              <MapPin className="size-3.5 text-brand" />
+              {t("موقع الحملة", "Campaign location")}
             </p>
             <div className="mt-3 space-y-2 text-[10px] text-charcoal/55">
               <p className="flex items-center justify-between gap-2">
-                <span>{t("عدد نقاط المضلع", "Polygon points")}</span>
+                <span>{t("عدد الأنواع", "Species count")}</span>
                 <span className="font-mono font-bold text-forest">
-                  {campaign.polygon?.length ?? 0}
+                  {campaign.speciesList?.length ?? species.length}
                 </span>
-              </p>
-              <p className="flex items-center justify-between gap-2">
-                <span>{t("المساحة التقريبية", "Approximate area")}</span>
-                <span className="font-bold text-brand">{formatArea(area, lang)}</span>
               </p>
               <p className="flex items-center justify-between gap-2" dir="ltr">
-                <span>{t("نقطة الارتكاز", "Anchor")}</span>
-                <span className="font-mono text-[9px]">
-                  {campaign.lat.toFixed(5)}, {campaign.lng.toFixed(5)}
-                </span>
+                <span>{t("خط العرض", "Latitude")}</span>
+                <span className="font-mono text-[9px]">{campaign.lat.toFixed(5)}</span>
+              </p>
+              <p className="flex items-center justify-between gap-2" dir="ltr">
+                <span>{t("خط الطول", "Longitude")}</span>
+                <span className="font-mono text-[9px]">{campaign.lng.toFixed(5)}</span>
+              </p>
+              <p className="flex items-center justify-between gap-2">
+                <span>{t("الجهة المنظمة", "Organizer")}</span>
+                <span className="text-end font-semibold text-forest">{organizer}</span>
               </p>
             </div>
             <div className="mt-3 flex items-start gap-1.5 rounded-xl bg-mint-soft/60 p-2.5 text-[9px] leading-snug text-brand-dark/70">
               <Info className="mt-0.5 size-3 shrink-0" />
               {t(
-                "تُحسب المساحة تقديرياً من إحداثيات الحدود المرسومة على الخريطة.",
-                "The area is estimated from the boundary drawn on the map.",
+                "يُحدَّد الموقع بنقطة واحدة على الخريطة بدل رسم حدود.",
+                "The site is marked with a single pin instead of a drawn boundary.",
               )}
             </div>
           </div>

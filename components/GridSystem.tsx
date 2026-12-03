@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,30 +27,34 @@ import {
   municipalityById,
   municipalities,
 } from "@/lib/municipalities";
-import { SPECIES, getSpecies } from "@/lib/data";
-import {
-  cn,
-  formatArea,
-  formatDate,
-  polygonAreaSqm,
-  todayISO,
-} from "@/lib/utils";
+import { SPECIES } from "@/lib/data";
+import { cn, formatDate, todayISO } from "@/lib/utils";
 import { Badge, Modal, Progress } from "./ui";
-
-const PolygonDrawMap = dynamic(() => import("./PolygonDrawMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="grid size-full place-items-center bg-mint-soft/60 text-[10px] font-semibold text-brand-dark/70">
-      جارٍ تحميل الخريطة…
-    </div>
-  ),
-});
 
 const STEPS = [
   { ar: "معلومات الحملة", en: "Campaign details" },
   { ar: "التخطيط الهندسي", en: "Layout design" },
   { ar: "المراجعة والإنشاء", en: "Review & create" },
 ];
+
+type SpeciesRow = {
+  id: number;
+  speciesAr: string;
+  speciesEn: string;
+  custom: boolean;
+  count: number;
+};
+
+let speciesRowSeq = 0;
+
+const makeSpeciesRow = (init?: Partial<SpeciesRow>): SpeciesRow => ({
+  id: ++speciesRowSeq,
+  speciesAr: SPECIES[0].ar,
+  speciesEn: SPECIES[0].en,
+  custom: false,
+  count: 25,
+  ...init,
+});
 
 export default function GridSystem({ campaignId }: { campaignId?: string }) {
   const {
@@ -90,24 +93,36 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
     editingCampaign?.organizer?.trim() ||
       (user ? `${user.firstName} ${user.lastName}`.trim() : ""),
   );
-  const [polygon, setPolygon] = useState<[number, number][]>(
-    editingCampaign?.polygon ?? [],
-  );
-  const [speciesAr, setSpeciesAr] = useState<string>(
-    editingCampaign?.speciesAr || SPECIES[0].ar,
-  );
-  const [speciesEn, setSpeciesEn] = useState<string>(
-    editingCampaign?.speciesEn || SPECIES[0].en,
-  );
-  const [customSpecies, setCustomSpecies] = useState(
-    !!editingCampaign && !SPECIES.some((sp) => sp.ar === editingCampaign.speciesAr),
-  );
-  const [customName, setCustomName] = useState(
-    editingCampaign && !SPECIES.some((sp) => sp.ar === editingCampaign.speciesAr)
-      ? editingCampaign.speciesAr
-      : "",
-  );
-  const [count, setCount] = useState(editingCampaign?.target ?? 50);
+  const [speciesList, setSpeciesList] = useState<SpeciesRow[]>(() => {
+    if (editingCampaign?.speciesList?.length) {
+      return editingCampaign.speciesList.map((row) =>
+        makeSpeciesRow({
+          speciesAr: row.speciesAr,
+          speciesEn: row.speciesEn,
+          count: Math.max(1, row.count),
+          custom: !SPECIES.some((sp) => sp.ar === row.speciesAr),
+        }),
+      );
+    }
+    if (editingCampaign) {
+      return [
+        makeSpeciesRow({
+          speciesAr: editingCampaign.speciesAr,
+          speciesEn: editingCampaign.speciesEn,
+          count: Math.max(1, editingCampaign.target),
+          custom: !SPECIES.some((sp) => sp.ar === editingCampaign.speciesAr),
+        }),
+      ];
+    }
+    return [
+      makeSpeciesRow({ count: 30 }),
+      makeSpeciesRow({
+        speciesAr: SPECIES[1].ar,
+        speciesEn: SPECIES[1].en,
+        count: 20,
+      }),
+    ];
+  });
   const [layout, setLayout] = useState<"grid" | "rows">(
     editingCampaign?.layout ?? "grid",
   );
@@ -117,24 +132,33 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
   const muni = municipalityById(municipalityId) ?? initialMuni;
   const [lat, setLat] = useState(String(editingCampaign?.lat ?? muni.lat));
   const [lng, setLng] = useState(String(editingCampaign?.lng ?? muni.lng));
-  const boundary = polygon.length >= 3 ? polygon : undefined;
-  const areaSqm = useMemo(() => polygonAreaSqm(polygon), [polygon]);
-  const center: [number, number] = [
-    lat.trim() !== "" && Number.isFinite(Number(lat)) ? Number(lat) : muni.lat,
-    lng.trim() !== "" && Number.isFinite(Number(lng)) ? Number(lng) : muni.lng,
-  ];
   const steps = isEdit ? [STEPS[0], STEPS[2]] : STEPS;
   const finalStep = steps.length - 1;
+  const count = speciesList.reduce(
+    (sum, row) => sum + Math.max(0, Math.round(Number(row.count) || 0)),
+    0,
+  );
   const cols = layout === "grid" ? Math.max(1, Math.ceil(Math.sqrt(count))) : Math.max(1, Math.min(12, count));
   const rows = Math.ceil(count / cols);
 
   const restricted = !user || user.role === "volunteer";
   const muniLocked = user?.role === "municipality_admin";
 
-  /* النوع الفعّال: إما من الشبكة الجاهزة أو الاسم المُدخل يدوياً ("نوع آخر"). */
-  const effectiveAr = customSpecies ? customName.trim() : speciesAr;
-  const effectiveEn = customSpecies ? customName.trim() : speciesEn;
-  const speciesObj = getSpecies(effectiveAr, effectiveEn);
+  const updateSpeciesRow = (id: number, patch: Partial<SpeciesRow>) => {
+    setSpeciesList((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, ...patch } : row)),
+    );
+  };
+
+  const addSpeciesRow = () => {
+    setSpeciesList((prev) => [...prev, makeSpeciesRow({ count: 10 })]);
+  };
+
+  const removeSpeciesRow = (id: number) => {
+    setSpeciesList((prev) =>
+      prev.length > 1 ? prev.filter((row) => row.id !== id) : prev,
+    );
+  };
 
   const chooseMuni = (id: string) => {
     setMunicipalityId(id);
@@ -144,7 +168,6 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
       if (nameEn.startsWith("Green ")) setNameEn(`Green ${next.nameEn} Campaign`);
       setLat(String(next.lat));
       setLng(String(next.lng));
-      setPolygon([]);
     }
   };
 
@@ -155,9 +178,24 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
         setError(t("يرجى إدخال اسم الحملة.", "Enter a campaign name."));
         return;
       }
-      if (customSpecies && !effectiveAr) {
+      if (
+        speciesList.length === 0 ||
+        speciesList.some((row) => !row.speciesAr.trim() || row.count < 1)
+      ) {
         setError(
-          t("يرجى إدخال اسم النوع المخصص.", "Please enter the custom species name."),
+          t(
+            "أضف نوعاً واحداً على الأقل وحدّد كمية صحيحة لكل نوع.",
+            "Add at least one species and set a valid quantity for each row.",
+          ),
+        );
+        return;
+      }
+      if (count < 1 || count > 300) {
+        setError(
+          t(
+            "إجمالي الأشجار يجب أن يكون بين 1 و300.",
+            "The total number of trees must be between 1 and 300.",
+          ),
         );
         return;
       }
@@ -186,20 +224,14 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
         return;
       }
     }
-    if (polygon.length > 0 && polygon.length < 3) {
+    if (step === 1 && !isEdit && (count < 1 || count > 300)) {
       setError(
         t(
-          "أكمل رسم حدود الموقع بثلاث نقاط على الأقل، أو امسح النقاط المرسومة.",
-          "Draw at least three boundary points, or clear the drawn points.",
+          "إجمالي الأشجار يجب أن يكون بين 1 و300.",
+          "The total number of trees must be between 1 and 300.",
         ),
       );
       return;
-    }
-    if (step === 1 && !isEdit) {
-      if (count < 1 || count > 300) {
-        setError(t("عدد الأشجار يجب أن يكون بين 1 و300.", "Tree count must be between 1 and 300."));
-        return;
-      }
     }
     setStep((s) => Math.min(finalStep, s + 1));
   };
@@ -210,22 +242,30 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
       openModal({ type: "auth", mode: "login" });
       return;
     }
+    const speciesPayload = speciesList
+      .map((row) => ({
+        speciesAr: row.speciesAr.trim(),
+        speciesEn: row.speciesEn.trim() || row.speciesAr.trim(),
+        count: Math.max(1, Math.round(Number(row.count) || 1)),
+      }))
+      .filter((row) => row.speciesAr.length > 0);
+
     const fields = {
       nameAr: nameAr.trim(),
       nameEn: nameEn.trim() || nameAr.trim(),
       municipalityId,
       date,
-      speciesAr: effectiveAr,
-      speciesEn: effectiveEn,
+      speciesList: speciesPayload,
       lat: Number(Number(lat).toFixed(6)),
       lng: Number(Number(lng).toFixed(6)),
       organizer: organizer.trim(),
-      polygon: boundary,
-      areaSqm: boundary ? areaSqm : undefined,
     };
 
     if (isEdit && editingCampaign) {
-      const saved = updateCampaign(editingCampaign.id, fields);
+      const saved = updateCampaign(editingCampaign.id, {
+        ...fields,
+        target: count,
+      });
       if (saved) {
         closeModal();
         openModal({ type: "site", campaignId: editingCampaign.id });
@@ -235,7 +275,6 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
 
     const id = createCampaign({
       ...fields,
-      count,
       layout,
       spacing,
     });
@@ -299,8 +338,8 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
           : t("إضافة حملة تشجير", "Add a planting campaign")
       }
       subtitle={t(
-        "حدّد حدود الموقع على الخريطة وبيانات الحملة — وسيُصدر رمز QR واحد لكل موقع.",
-        "Draw the site boundary on the map and set campaign details — one QR code is issued per site.",
+        "حدّد نقطة الموقع وبيانات الحملة وأنواع الأشجار — وسيُصدر رمز QR واحد لكل موقع.",
+        "Set the site pin, campaign details and tree species — one QR code is issued per site.",
       )}
       icon={<TreePine className="size-5" />}
       size="xl"
@@ -535,145 +574,127 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="flex items-center gap-1.5 text-[11px] font-bold text-forest">
-                    <MapPin className="size-3.5 text-brand" />
-                    {t("حدود موقع التشجير على الخريطة", "Site boundary on the map")}
+                    <TreePine className="size-3.5 text-brand" />
+                    {t("أنواع الأشجار والكميات", "Tree species & quantities")}
                   </p>
                   <p className="mt-0.5 text-[9px] leading-snug text-charcoal/45">
                     {t(
-                      "انقر على الخريطة لإضافة نقاط المضلع (3 نقاط على الأقل). تركها فارغاً اختياري.",
-                      "Click the map to add polygon points (at least 3). Leaving it empty is optional.",
+                      "أضف نوعاً أو أكثر لكل حملة، وحدّد عدد الأشجار المزروعة من كل نوع.",
+                      "Add one or more species per campaign and set how many trees of each are planted.",
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-mint-soft px-2.5 py-1 font-mono text-[10px] font-bold text-brand">
-                    {polygon.length} {t("نقطة", "points")}
-                  </span>
-                  <span className="rounded-full border border-line px-2.5 py-1 font-mono text-[10px] font-bold text-forest">
-                    {formatArea(areaSqm, lang)}
-                  </span>
-                </div>
+                <span className="rounded-full bg-mint-soft px-2.5 py-1 font-mono text-[10px] font-bold text-brand">
+                  {count} {t("شجرة", "trees")}
+                </span>
               </div>
-              <div className="mt-3 h-[230px] overflow-hidden rounded-2xl border border-line/70">
-                <PolygonDrawMap
-                  center={center}
-                  value={polygon}
-                  onChange={setPolygon}
-                />
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[9px] text-charcoal/40">
-                  {t(
-                    "نقطة المركز المُدخلة أعلاه تبقى مرجع الموقع حتى دون رسم مضلع.",
-                    "The centre coordinates above stay the site reference even without a polygon.",
-                  )}
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPolygon((pts) => pts.slice(0, -1))}
-                    disabled={polygon.length === 0}
-                    className="rounded-full border border-line bg-white px-2.5 py-1 text-[9.5px] font-semibold text-forest transition hover:bg-mint-soft disabled:opacity-40"
-                  >
-                    {t("إزالة آخر نقطة", "Undo point")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPolygon([])}
-                    disabled={polygon.length === 0}
-                    className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[9.5px] font-semibold text-forest transition hover:bg-mint-soft disabled:opacity-40"
-                  >
-                    <Trash2 className="size-3" />
-                    {t("مسح / إعادة رسم", "Clear / redraw")}
-                  </button>
-                </div>
-              </div>
-            </div>
 
-            <div>
-              <label className="mb-1.5 block text-[11px] font-semibold text-charcoal/65">
-                {t("نوع الشجرة", "Tree species")}
-              </label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {SPECIES.map((sp) => {
-                  const active = !customSpecies && sp.ar === speciesAr;
+              <div className="mt-3 space-y-2">
+                {speciesList.map((row) => {
+                  const selectedValue = row.custom ? "__custom" : row.speciesAr;
                   return (
-                    <button
-                      key={sp.ar}
-                      onClick={() => {
-                        setCustomSpecies(false);
-                        setSpeciesAr(sp.ar);
-                        setSpeciesEn(sp.en);
-                      }}
-                      className={cn(
-                        "flex items-center gap-2 rounded-2xl border p-2.5 text-start transition",
-                        active
-                          ? "border-brand bg-mint-soft shadow-sm"
-                          : "border-line bg-white hover:border-brand/30",
-                      )}
+                    <div
+                      key={row.id}
+                      className="rounded-2xl border border-line/70 bg-cream/40 p-2.5"
                     >
-                      <span
-                        className={cn(
-                          "grid size-7 shrink-0 place-items-center rounded-lg",
-                          active ? "bg-brand text-white" : "bg-cream text-brand",
-                        )}
-                      >
-                        <TreePine className="size-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[10.5px] font-bold text-forest">
-                          {lang === "ar" ? sp.ar : sp.en}
-                        </p>
-                        <p className="text-[8px] text-charcoal/35">{sp.en}</p>
+                      <div className="flex items-center gap-2">
+                        <div className="relative min-w-0 flex-1">
+                          <select
+                            value={selectedValue}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value === "__custom") {
+                                updateSpeciesRow(row.id, {
+                                  custom: true,
+                                  speciesAr: "",
+                                  speciesEn: "",
+                                });
+                                return;
+                              }
+                              const preset = SPECIES.find((sp) => sp.ar === value);
+                              if (preset) {
+                                updateSpeciesRow(row.id, {
+                                  custom: false,
+                                  speciesAr: preset.ar,
+                                  speciesEn: preset.en,
+                                });
+                              }
+                            }}
+                            className="w-full appearance-none rounded-xl border border-line bg-white px-3 py-2 pe-8 text-[11px] font-semibold text-forest outline-none focus:border-brand"
+                          >
+                            {SPECIES.map((sp) => (
+                              <option key={sp.ar} value={sp.ar}>
+                                {lang === "ar" ? sp.ar : sp.en}
+                              </option>
+                            ))}
+                            <option value="__custom">
+                              {t("نوع مخصص…", "Custom species…")}
+                            </option>
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-charcoal/35" />
+                        </div>
+                        <input
+                          type="number"
+                          min={1}
+                          max={300}
+                          value={row.count}
+                          onChange={(e) =>
+                            updateSpeciesRow(row.id, {
+                              count: Math.max(
+                                1,
+                                Math.min(300, Number(e.target.value) || 1),
+                              ),
+                            })
+                          }
+                          aria-label={t("عدد الأشجار", "Tree count")}
+                          className="w-20 shrink-0 rounded-xl border border-line bg-white px-2 py-2 text-center text-[11px] font-bold text-forest outline-none focus:border-brand"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeSpeciesRow(row.id)}
+                          disabled={speciesList.length === 1}
+                          aria-label={t("حذف النوع", "Remove species")}
+                          className="grid size-8 shrink-0 place-items-center rounded-xl border border-line bg-white text-charcoal/45 transition hover:border-red-200 hover:text-red-500 disabled:opacity-30"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </div>
-                    </button>
+                      {row.custom && (
+                        <input
+                          value={row.speciesAr}
+                          onChange={(e) =>
+                            updateSpeciesRow(row.id, {
+                              speciesAr: e.target.value,
+                              speciesEn: e.target.value,
+                            })
+                          }
+                          placeholder={t(
+                            "أدخل نوع الشجرة يدوياً — مثال: توت، لوز…",
+                            "Type the species manually — e.g. Mulberry, Almond…",
+                          )}
+                          className="mt-2 w-full rounded-xl border border-brand/40 bg-white px-3 py-2 text-[11px] outline-none focus:border-brand"
+                        />
+                      )}
+                    </div>
                   );
                 })}
-                <button
-                  onClick={() => setCustomSpecies((prev) => !prev)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-2xl border p-2.5 text-start transition",
-                    customSpecies
-                      ? "border-brand bg-mint-soft shadow-sm"
-                      : "border-dashed border-line bg-white hover:border-brand/30",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-lg",
-                      customSpecies ? "bg-brand text-white" : "bg-cream text-brand",
-                    )}
-                  >
-                    <Plus className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[10.5px] font-bold text-forest">
-                      {t("نوع آخر…", "Other…")}
-                    </p>
-                    <p className="text-[8px] text-charcoal/35">
-                      {t("إدخال يدوي", "Manual entry")}
-                    </p>
-                  </div>
-                </button>
               </div>
-              {customSpecies && (
-                <input
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  placeholder={t(
-                    "أدخل نوع الشجرة يدوياً — مثال: توت، لوز…",
-                    "Type the species manually — e.g. Mulberry, Almond…",
-                  )}
-                  className="mt-2 w-full rounded-2xl border border-brand/40 bg-white px-3.5 py-2.5 text-[12px] outline-none focus:border-brand"
-                />
-              )}
+
+              <button
+                type="button"
+                onClick={addSpeciesRow}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand/40 bg-white px-3 py-1.5 text-[10px] font-bold text-brand transition hover:bg-mint-soft"
+              >
+                <Plus className="size-3.5" />
+                {t("إضافة نوع آخر", "Add Another Species")}
+              </button>
             </div>
 
             <div className="flex items-start gap-2 rounded-2xl bg-mint-soft/60 p-3 text-[10px] leading-relaxed text-brand-dark/70">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               {t(
-                "تُسجَّل الأشجار داخل الحملة برقم تسلسلي وإحداثيات صف وعمود لحساب إحصائيات الأنواع، بينما يُصدر رمز QR واحد للموقع فقط.",
-                "Trees are registered with sequential IDs and row/column coordinates for species statistics; only the site gets a QR code.",
+                "يُحسب إجمالي الأشجار تلقائياً من كميات الأنواع، وتُسجَّل الأشجار بإحداثيات صف وعمود لإحصائيات الأنواع.",
+                "The tree total is computed automatically from the species quantities, and trees are registered with row/column coordinates for species statistics.",
               )}
             </div>
           </div>
@@ -682,51 +703,32 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
         {step === 1 && !isEdit && (
           <div className="grid gap-4 animate-fade-up lg:grid-cols-[1fr_1.05fr]">
             <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-charcoal/65">
-                  <span>{t("عدد الأشجار", "Tree count")}</span>
-                  <span className="font-mono text-[11px] text-brand">{count}</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCount((c) => Math.max(1, c - 5))}
-                    className="grid size-9 place-items-center rounded-xl border border-line bg-white text-forest hover:bg-mint-soft"
-                    aria-label="decrease"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={300}
-                    value={count}
-                    onChange={(e) => setCount(Math.max(1, Math.min(300, Number(e.target.value) || 1)))}
-                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-center font-display text-lg font-bold text-forest outline-none focus:border-brand"
-                  />
-                  <button
-                    onClick={() => setCount((c) => Math.min(300, c + 5))}
-                    className="grid size-9 place-items-center rounded-xl border border-line bg-white text-forest hover:bg-mint-soft"
-                    aria-label="increase"
-                  >
-                    +
-                  </button>
+              <div className="rounded-2xl border border-line/70 bg-white p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-charcoal/65">
+                    {t("إجمالي الأشجار (تلقائي)", "Total trees (automatic)")}
+                  </span>
+                  <span className="font-display text-lg font-extrabold text-brand">
+                    {count}
+                  </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {[25, 50, 100, 150, 200].map((n) => (
-                    <button
-                      key={n}
-                      onClick={() => setCount(n)}
-                      className={cn(
-                        "rounded-full border px-2.5 py-1 text-[9.5px] font-semibold transition",
-                        count === n
-                          ? "border-brand bg-mint-soft text-brand"
-                          : "border-line bg-white text-charcoal/45 hover:border-brand/30",
-                      )}
+                  {speciesList.map((row) => (
+                    <span
+                      key={row.id}
+                      className="rounded-full bg-mint-soft px-2.5 py-1 text-[9.5px] font-bold text-brand"
                     >
-                      {n}
-                    </button>
+                      {(lang === "ar" ? row.speciesAr : row.speciesEn) || "—"} (
+                      {row.count})
+                    </span>
                   ))}
                 </div>
+                <p className="mt-2 text-[9px] leading-snug text-charcoal/40">
+                  {t(
+                    "عدّل الكميات من خطوة معلومات الحملة — يُحدَّث الإجمالي تلقائياً.",
+                    "Adjust quantities in the campaign details step — the total updates automatically.",
+                  )}
+                </p>
               </div>
 
               <div>
@@ -872,7 +874,9 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
                   <p className="text-[9px] uppercase tracking-wider text-mint/60">
                     {t("ملخص الحملة", "CAMPAIGN SUMMARY")}
                   </p>
-                  <h3 className="font-display text-base font-bold">{nameAr}</h3>
+                  <h3 className="font-display text-base font-bold">
+                    {lang === "ar" ? nameAr : nameEn || nameAr}
+                  </h3>
                   <p className="text-[10px] text-white/50">
                     {lang === "ar" ? muni.nameAr : muni.nameEn} · {formatDate(date, lang)}
                   </p>
@@ -885,7 +889,7 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
               <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
                 {[
                   { label: t("البلدية", "Municipality"), value: muni.code },
-                  { label: t("النوع", "Species"), value: lang === "ar" ? speciesObj.ar : speciesObj.en },
+                  { label: t("الأنواع", "Species"), value: `${speciesList.length}` },
                   { label: t("التباعد", "Spacing"), value: `${spacing} m` },
                   { label: t("الأبعاد", "Dimensions"), value: `${cols}×${rows}` },
                   { label: t("خط العرض", "Latitude"), value: Number(lat).toFixed(6) },
@@ -895,6 +899,17 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
                     <p className="text-[8.5px] uppercase tracking-wide text-charcoal/35">{item.label}</p>
                     <p className="mt-0.5 text-[11.5px] font-bold text-forest">{item.value}</p>
                   </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5 border-t border-line/60 px-4 py-3">
+                {speciesList.map((row) => (
+                  <span
+                    key={row.id}
+                    className="rounded-full bg-mint-soft px-2.5 py-1 text-[9.5px] font-bold text-brand"
+                  >
+                    {(lang === "ar" ? row.speciesAr : row.speciesEn) || "—"} (
+                    {row.count})
+                  </span>
                 ))}
               </div>
             </div>
@@ -926,7 +941,7 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
                     {organizer.trim() || t("بدون جهة منظمة", "No organizer")}
                   </span>
                   <span className="rounded-full border border-line px-2 py-0.5 font-semibold text-forest">
-                    {formatArea(areaSqm, lang)}
+                    {count} {t("شجرة", "trees")}
                   </span>
                 </div>
               </div>
