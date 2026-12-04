@@ -203,16 +203,16 @@ export default function AppShell({
 
       <main
         className={cn(
-          "mx-auto w-full max-w-lg flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pt-6",
+          "mx-auto w-full max-w-lg flex-1 px-4 pt-4 sm:px-6 sm:pt-6",
           isHome
-            ? "md:mx-0 md:flex md:flex-none md:h-[calc(100dvh-4rem)] md:max-w-none md:min-h-0 md:flex-col md:overflow-hidden md:px-0 md:pb-0 md:pt-0"
-            : "md:max-w-7xl md:px-8 md:pb-12",
+            ? "max-md:flex max-md:flex-col max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:mx-0 md:flex md:h-[calc(100dvh-4rem)] md:max-w-none md:min-h-0 md:flex-none md:flex-col md:overflow-hidden md:px-0 md:pb-0 md:pt-0"
+            : "pb-32 md:max-w-7xl md:px-8 md:pb-12",
         )}
       >
         <div
           className={cn(
             "animate-fade-up",
-            isHome && "md:flex md:h-full md:min-h-0 md:flex-col",
+            isHome && "flex flex-1 flex-col md:h-full md:min-h-0",
           )}
         >
           {children}

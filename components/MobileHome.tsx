@@ -3,17 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  Camera,
-  Leaf,
-  MapPin,
-  Plus,
-  QrCode,
-} from "lucide-react";
+import { Leaf, MapPin, Plus, QrCode } from "lucide-react";
 import { isPrivilegedRole } from "@/lib/data";
 import { useApp } from "@/lib/store";
-import Header from "./Header";
+import Header, { LeafMark } from "./Header";
 
 export default function MobileHome() {
   const router = useRouter();
@@ -39,92 +32,179 @@ export default function MobileHome() {
   );
 
   return (
-    <div className="space-y-5 md:flex md:h-full md:min-h-0 md:w-full md:flex-col md:justify-between md:space-y-0">
+    <div className="flex flex-1 flex-col md:h-full md:min-h-0 md:w-full md:flex-col md:justify-between">
       {/* The shell supplies the desktop navbar; mobile keeps this compact header. */}
       <div className="md:hidden">
         <Header />
       </div>
 
-      {/* Compact mobile hero — kept exactly as the mobile-first experience. */}
-      <div className="md:hidden">
-        <section className="relative overflow-hidden rounded-3xl bg-emerald-950 p-5 text-white shadow-xl">
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-cover"
-            style={{
-              backgroundImage: 'url("/images/hero-seedling.jpg")',
-              backgroundPosition: "22% center",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-br from-emerald-950/90 via-emerald-900/80 to-emerald-800/40"
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(252,211,77,0.10),transparent_45%)]"
+      {/* Full-bleed coastal panorama hero — mobile only. */}
+      <div className="flex flex-1 flex-col gap-4 md:hidden">
+        <section
+          aria-labelledby="mobile-home-title"
+          className="relative isolate -mx-4 flex min-h-[320px] flex-1 flex-col overflow-hidden sm:-mx-6"
+        >
+          <Image
+            src="/images/hero-seedling.jpg"
+            alt={t(
+              "سواحل ولاية سكيكدة وجبالها المكسوة بالصنوبر",
+              "Skikda's coastline and pine-covered mountains",
+            )}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[42%_center]"
           />
 
-          <div className="relative">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15">
-                <MapPin className="size-3.5 text-amber-300" />
-                {t("ولاية سكيكدة - 38 بلدية", "Skikda Wilaya — 38 municipalities")}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold text-emerald-50 ring-1 ring-white/15">
-                <Calendar className="size-3.5 text-amber-300" />
-                {t("برنامج التشجير 2026", "Planting Program 2026")}
-              </span>
-            </div>
+          {/* Luminous white/sage wash keeps the forest-green type crisp. */}
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-b from-[#fbfdf8]/88 via-[#f5faf1]/58 to-[#e9f2e2]/72"
+          />
+          <div
+            aria-hidden
+            className={
+              isRtl
+                ? "absolute inset-0 bg-gradient-to-l from-[#f7fbf4]/88 via-[#f7fbf4]/38 to-transparent"
+                : "absolute inset-0 bg-gradient-to-r from-[#f7fbf4]/88 via-[#f7fbf4]/38 to-transparent"
+            }
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(255,255,255,0.65),transparent_60%)]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#f7fbf4] to-transparent"
+          />
 
-            <h1 className="mt-5 text-[26px] font-extrabold leading-[1.35] tracking-tight drop-shadow-sm sm:text-[32px]">
-              {t("ندير حملات التشجير،", "We run afforestation campaigns,")}{" "}
-              <span className="relative inline-block text-amber-400">
-                {t("ونوثّق مواقعها حتى تنمو", "and document their sites so they grow")}
-                <svg
-                  viewBox="0 0 240 10"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                  className="absolute -bottom-1.5 start-0 h-2.5 w-full text-amber-400/70"
-                >
-                  <path
-                    d="M2 7 C 60 1, 150 1, 238 6"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
+          <div className="relative z-10 flex flex-1 flex-col justify-center px-5 py-6 sm:px-7">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-[10.5px] font-extrabold text-[#165127] shadow-sm ring-1 ring-[#165127]/10 backdrop-blur-sm">
+              <MapPin className="size-3.5 text-[#2e7d32]" strokeWidth={2.2} />
+              {t(
+                "ولاية سكيكدة - 38 بلدية",
+                "Skikda Province - 38 Municipalities",
+              )}
+            </span>
+
+            <h1
+              id="mobile-home-title"
+              className="mt-3 text-2xl font-black leading-tight tracking-tight text-[#165127]"
+            >
+              <span className="block">
+                {t("ندير حملات التشجير،", "We run afforestation campaigns,")}
+              </span>
+              <span className="block">
+                {t(
+                  "ونوثق مواقعها حتى تنمو",
+                  "and document their sites so they grow",
+                )}
               </span>
             </h1>
 
-            <p className="mt-4 max-w-xl text-[12px] leading-relaxed text-emerald-50/85 drop-shadow-sm">
-              {t(
-                "منصة رقمية موحدة لإدارة حملات التشجير والحفاظ على البيئة في ولاية سكيكدة.",
-                "A unified digital platform to manage planting campaigns and protect the environment in Skikda Wilaya.",
-              )}
+            <p className="mt-2.5 flex items-center gap-1.5 text-[12px] font-bold text-[#2e7d32]">
+              <Leaf className="size-4 shrink-0" strokeWidth={2.2} />
+              {heroSubtitle}
             </p>
 
-            <div className="mt-6 flex flex-col gap-2.5">
-              <Link
-                href="/scan"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-[13px] font-extrabold text-emerald-950 shadow-lg transition hover:bg-emerald-50 active:scale-[0.99]"
-              >
-                <Camera className="size-4.5" />
-                {t("امسح رمز الموقع", "Scan site code")}
-              </Link>
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
               {canAddCampaign && (
                 <Link
                   href="/campaigns/new"
-                  className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-300/50 bg-emerald-950/40 px-5 py-3 text-[12.5px] font-bold text-white transition hover:bg-emerald-950/60 active:scale-[0.99]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#165127] px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#113f1e] active:scale-[0.98]"
                 >
-                  <Plus className="size-4.5" />
-                  {t("إضافة حملة تشجير", "Add a planting campaign")}
+                  <Plus className="size-3.5" strokeWidth={2.6} />
+                  {t("إضافة حملة", "Add campaign")}
                 </Link>
               )}
+              <Link
+                href="/scan"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-slate-50 active:scale-[0.98]"
+              >
+                <QrCode className="size-3.5" strokeWidth={2.2} />
+                {t("امسح QR", "Scan QR")}
+              </Link>
             </div>
           </div>
         </section>
+
+        {/* Two signature desktop cards stacked to fill the mobile viewport. */}
+        <div className="flex flex-col gap-4">
+          {/* Skikda province terrain map preview. */}
+          <Link
+            href="/map"
+            aria-label={t(
+              "عرض خريطة ولاية سكيكدة",
+              "View the Skikda Wilaya map",
+            )}
+            className="group relative block h-36 overflow-hidden rounded-2xl shadow-md"
+          >
+            <Image
+              src="/images/skikda-map-preview.png"
+              alt={t(
+                "خريطة تضاريس ولاية سكيكدة على ساحل البحر الأبيض المتوسط",
+                "Terrain map of Skikda Wilaya along the Mediterranean coast",
+              )}
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="object-cover object-center transition duration-500 group-hover:scale-105"
+            />
+
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-gradient-to-t from-[#165127]/25 via-transparent to-transparent"
+            />
+
+            <span className="absolute start-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-3 py-1.5 text-[10.5px] font-bold text-white shadow-md">
+              <MapPin className="size-3.5" strokeWidth={2.2} />
+              {t("ولاية سكيكدة", "Skikda Wilaya")}
+            </span>
+
+            <span className="absolute bottom-3 end-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#165127] px-4 py-2 text-[11px] font-bold text-white shadow-md transition group-hover:bg-emerald-900">
+              {t("عرض الخريطة ←", "View map →")}
+            </span>
+          </Link>
+
+          {/* Botanical seedling feature — opens the campaign modal for admins. */}
+          <button
+            type="button"
+            onClick={openCampaignCard}
+            className="group relative flex h-28 items-center overflow-hidden rounded-2xl bg-gradient-to-l from-[#eef5e8] via-white to-[#f4f8f0] text-start shadow-md transition hover:shadow-lg"
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 end-0 w-28 overflow-hidden sm:w-32"
+            >
+              <Image
+                src="/images/seedling-card.png"
+                alt=""
+                fill
+                sizes="128px"
+                className="object-cover object-center transition duration-500 group-hover:scale-105"
+              />
+              <span
+                aria-hidden
+                className={
+                  isRtl
+                    ? "absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-[#f4f8f0]"
+                    : "absolute inset-0 bg-gradient-to-l from-transparent via-white/10 to-[#f4f8f0]"
+                }
+              />
+            </span>
+
+            <span className="relative z-10 min-w-0 flex-1 py-3 pe-28 ps-5 sm:pe-32">
+              <span className="inline-flex size-7 items-center justify-center rounded-full bg-[#e3f0d8] text-[#2e7d32]">
+                <LeafMark className="size-4" />
+              </span>
+              <span className="mt-1 block text-[13px] font-black leading-snug text-[#165127]">
+                {t("أضف حملة تشجير جديدة", "Start a new planting campaign")}
+              </span>
+              <span className="mt-0.5 block text-[10.5px] text-slate-600">
+                {t("معاً نزرع الأمل في سكيكدة", "Together we plant hope in Skikda")}
+              </span>
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Full-bleed coastal panorama hero — desktop only, matching the mockup. */}

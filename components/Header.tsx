@@ -11,8 +11,6 @@ import {
   Globe,
   Home,
   MapPin,
-  QrCode,
-  Sprout,
   UserRound,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -39,8 +37,8 @@ const DESKTOP_NAV: NavLink[] = [
   },
 ];
 
-/** Two-leaf brand mark used in the navbar. */
-function LeafMark({ className }: { className?: string }) {
+/** Two-leaf brand mark used in the navbar and mobile feature card. */
+export function LeafMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
       <path
@@ -77,48 +75,37 @@ export default function Header() {
 
   return (
     <>
-      {/* Compact mobile header — unchanged below md. */}
+      {/* Clean mobile brand header — the QR action lives in the bottom nav. */}
       <div className="md:hidden">
-        <header className="mb-4 flex items-center justify-between gap-3">
+        <header className="mb-4 flex items-center justify-between gap-2.5">
           <Link
             href="/"
             className="flex min-w-0 items-center gap-2.5"
             aria-label={t("حملتي — الرئيسية", "Hamalati — Home")}
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-100 bg-white/95 text-emerald-600 shadow-sm">
-              <Sprout className="size-6" strokeWidth={2.2} />
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-emerald-100 bg-white/95 text-[#165127] shadow-sm">
+              <LeafMark className="size-6" />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-lg font-extrabold tracking-tight text-emerald-950">
+              <span className="block whitespace-nowrap text-[17px] font-extrabold tracking-tight text-[#165127]">
                 {t("حملتي", "Hamalati")}
               </span>
-              <span className="mt-0.5 block truncate text-[10px] font-semibold text-emerald-700/70">
-                {t("— منصة ولاية سكيكدة —", "— Skikda Wilaya Platform —")}
+              <span className="mt-0.5 block whitespace-nowrap text-[9.5px] font-semibold text-emerald-700/70">
+                {t("منصة ولاية سكيكدة", "Skikda Wilaya Platform")}
               </span>
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/scan"
-              aria-label={t("مسح QR", "Scan QR")}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full bg-emerald-800 px-3 py-2 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-emerald-900",
-                pathname === "/scan" && "bg-emerald-950",
-              )}
-            >
-              <QrCode className="size-3.5" strokeWidth={2.1} />
-              {t("مسح QR", "Scan QR")}
-            </Link>
-
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={toggleLang}
               aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
               title={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-              className="rounded-full border border-emerald-100 bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold leading-none text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold leading-none text-[#165127] shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
             >
-              {lang === "ar" ? "EN" : "عربي"}
+              <Globe className="size-3" strokeWidth={2.2} />
+              {lang === "ar" ? "EN" : "AR"}
             </button>
 
             <div className="relative">
@@ -127,11 +114,11 @@ export default function Header() {
                 onClick={() => setNotificationsOpen((value) => !value)}
                 aria-label={t("الإشعارات", "Notifications")}
                 aria-expanded={notificationsOpen}
-                className="relative grid size-10 place-items-center rounded-full border border-emerald-100 bg-white text-emerald-900 shadow-sm transition hover:border-emerald-300"
+                className="relative grid size-9 place-items-center rounded-full border border-emerald-100 bg-white text-[#165127] shadow-sm transition hover:border-emerald-300"
               >
-                <Bell className="size-[18px]" strokeWidth={1.9} />
+                <Bell className="size-[17px]" strokeWidth={1.9} />
                 {activities.length > 0 && (
-                  <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+                  <span className="absolute end-1 top-1 size-2 rounded-full bg-red-500 ring-2 ring-white" />
                 )}
               </button>
 
@@ -143,7 +130,7 @@ export default function Header() {
                     className="fixed inset-0 z-40 cursor-default"
                     onClick={() => setNotificationsOpen(false)}
                   />
-                  <div className="absolute end-0 top-12 z-50 w-[280px] overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 shadow-xl animate-fade-up">
+                  <div className="absolute end-0 top-11 z-50 w-[280px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 shadow-xl animate-fade-up">
                     <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-950">
                       <Activity className="size-3.5 text-emerald-600" />
                       {t("آخر التحديثات", "Latest updates")}
@@ -183,7 +170,7 @@ export default function Header() {
                   className="ring-0"
                 />
               ) : (
-                <span className="grid size-9 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                <span className="grid size-9 place-items-center rounded-full bg-emerald-100 text-[#165127]">
                   <UserRound className="size-4.5" />
                 </span>
               )}
