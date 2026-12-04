@@ -125,6 +125,45 @@ export const seedUsers: AppUser[] = [];
 export const seedActivities: Activity[] = [];
 
 /* ------------------------------------------------------------------ */
+/* Legacy demo-site cleanup                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Campaign IDs left behind by the old demo seeder. Older browsers may still
+ * hold these in `localStorage`, so they are stripped on hydration instead of
+ * flashing back before the cloud snapshot arrives. The matching Supabase rows
+ * are deleted as part of the one-time cleanup.
+ */
+export const LEGACY_MOCK_CAMPAIGN_IDS = new Set([
+  "CMP-RMD-001",
+  "CMP-OHB-001",
+  "CMP-SKK-017",
+  "CMP-SKK-007",
+  "CMP-SKK-002",
+  "CMP-HAD-001",
+]);
+
+/** True for legacy demo seeds, explicit mock IDs and obvious test records. */
+export const isLegacyMockCampaign = (
+  campaign: Pick<Campaign, "id" | "nameAr" | "nameEn">,
+) => {
+  const id = campaign.id.trim().toUpperCase();
+  if (LEGACY_MOCK_CAMPAIGN_IDS.has(id)) return true;
+  if (/^(MOCK|DUMMY|DEMO|TEST|SEED)[-_]/i.test(id)) return true;
+  const names = `${campaign.nameAr} ${campaign.nameEn}`.toLowerCase();
+  return /(^|[^a-z])(mock|dummy|demo|test|seed)([^a-z]|$)/.test(names)
+    || /(تجريب|وهمي)/.test(names);
+};
+
+/** True when a tree belongs to a legacy demo campaign. */
+export const isLegacyMockTree = (
+  tree: Pick<Tree, "campaignId">,
+) =>
+  !!tree.campaignId &&
+  (LEGACY_MOCK_CAMPAIGN_IDS.has(tree.campaignId.toUpperCase()) ||
+    /^(MOCK|DUMMY|DEMO|TEST|SEED)[-_]/i.test(tree.campaignId));
+
+/* ------------------------------------------------------------------ */
 /* Derived chart data — computed from the live tree database.          */
 /* ------------------------------------------------------------------ */
 

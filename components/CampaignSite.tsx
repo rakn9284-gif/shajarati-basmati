@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  AlertTriangle,
   CalendarDays,
   CheckCircle2,
   Copy,
@@ -11,6 +12,7 @@ import {
   Printer,
   QrCode,
   Sprout,
+  Trash2,
   TreePine,
   Users,
 } from "lucide-react";
@@ -33,8 +35,21 @@ const STATUS: Record<
 
 /** Full site card shown when a campaign QR code is scanned or its code entered. */
 export default function CampaignSite({ campaignId }: { campaignId: string }) {
-  const { t, lang, findCampaign, trees, closeModal, openModal, isAdmin, notify } =
-    useApp();
+  const {
+    t,
+    lang,
+    user,
+    findCampaign,
+    trees,
+    closeModal,
+    openModal,
+    isAdmin,
+    isStateAdmin,
+    deleteSite,
+    notify,
+  } = useApp();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const campaign = findCampaign(campaignId);
 
   const siteTrees = useMemo(
@@ -75,6 +90,22 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
       </Modal>
     );
   }
+
+  const canDeleteSite =
+    isAdmin &&
+    (isStateAdmin ||
+      (user?.role === "municipality_admin" &&
+        user.municipalityId === campaign.municipalityId));
+
+  const handleDelete = async () => {
+    if (!canDeleteSite || deleting) return;
+    setDeleting(true);
+    const deleted = await deleteSite(campaign.id);
+    if (!deleted) {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
 
   const muni = getMunicipality(campaign.municipalityId);
   const status = STATUS[campaign.status];
@@ -128,46 +159,92 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
       icon={<MapPin className="size-5" />}
       size="lg"
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            onClick={copyCode}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
-          >
-            <Copy className="size-3.5" />
-            <span dir="ltr">{campaign.id}</span>
-          </button>
-          <div className="flex flex-wrap items-center gap-2">
-            {isAdmin && (
-              <button
-                onClick={() =>
-                  openModal({ type: "campaign", campaignId: campaign.id })
-                }
-                className="rounded-full border border-line bg-white px-3.5 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
-              >
-                {t("تعديل الحملة", "Edit campaign")}
-              </button>
-            )}
-            {isAdmin && (
-              <button
-                onClick={() =>
-                  openModal({ type: "tree-form", campaignId: campaign.id })
-                }
-                className="rounded-full border border-line bg-white px-3.5 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
-              >
-                {t("تسجيل شجرة في الحملة", "Add a tree to this campaign")}
-              </button>
-            )}
-            {isAdmin && (
-              <button
-                onClick={() =>
-                  openModal({ type: "print", campaignId: campaign.id })
-                }
-                className="inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-[10.5px] font-bold text-white transition hover:bg-brand-dark"
-              >
-                <Printer className="size-3.5" />
-                {t("لافتة الموقع", "Site sign")}
-              </button>
-            )}
+        <div className="space-y-2.5">
+          {canDeleteSite && confirmDelete && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+              <p className="flex items-start gap-1.5 text-[10px] font-semibold leading-snug text-red-700">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                {t(
+                  "سيتم حذف الموقع وكل أشجاره وسجلاته نهائياً. لا يمكن التراجع.",
+                  "This permanently deletes the site, its trees and logs. This cannot be undone.",
+                )}
+              </p>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="rounded-full border border-red-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                >
+                  {t("إلغاء", "Cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-1.5 text-[10px] font-bold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60"
+                >
+                  <Trash2 className="size-3" />
+                  {deleting
+                    ? t("جارٍ الحذف…", "Deleting…")
+                    : t("تأكيد الحذف", "Confirm delete")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              onClick={copyCode}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
+            >
+              <Copy className="size-3.5" />
+              <span dir="ltr">{campaign.id}</span>
+            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <button
+                  onClick={() =>
+                    openModal({ type: "campaign", campaignId: campaign.id })
+                  }
+                  className="rounded-full border border-line bg-white px-3.5 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
+                >
+                  {t("تعديل الحملة", "Edit campaign")}
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  onClick={() =>
+                    openModal({ type: "tree-form", campaignId: campaign.id })
+                  }
+                  className="rounded-full border border-line bg-white px-3.5 py-2 text-[10.5px] font-semibold text-forest transition hover:bg-mint-soft"
+                >
+                  {t("تسجيل شجرة في الحملة", "Add a tree to this campaign")}
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  onClick={() =>
+                    openModal({ type: "print", campaignId: campaign.id })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-[10.5px] font-bold text-white transition hover:bg-brand-dark"
+                >
+                  <Printer className="size-3.5" />
+                  {t("لافتة الموقع", "Site sign")}
+                </button>
+              )}
+              {canDeleteSite && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={deleting}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-2 text-[10.5px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                >
+                  <Trash2 className="size-3.5" />
+                  {t("حذف الموقع", "Delete Site")}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       }
