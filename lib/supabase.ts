@@ -383,6 +383,40 @@ export const cloudWaterTree = async (
 export const cloudUpsertCampaign = async (campaign: Campaign) =>
   supabase.from("campaigns").upsert(campaignRowOf(campaign));
 
+/**
+ * Permanently deletes a planting site. In this schema the site itself lives
+ * in `campaigns`, while its trees and tree logs live in `trees` and
+ * `activities`. Related rows are removed first so no orphaned data remains.
+ */
+export const cloudDeleteCampaign = async (campaignId: string) => {
+  const { data: treeRows, error: lookupError } = await supabase
+    .from("trees")
+    .select("id")
+    .eq("campaign_id", campaignId);
+  if (lookupError) throw lookupError;
+
+  const treeIds = (treeRows ?? []).map((row) => (row as { id: string }).id);
+  if (treeIds.length > 0) {
+    const { error: logError } = await supabase
+      .from("activities")
+      .delete()
+      .in("tree_id", treeIds);
+    if (logError) throw logError;
+  }
+
+  const { error: treesError } = await supabase
+    .from("trees")
+    .delete()
+    .eq("campaign_id", campaignId);
+  if (treesError) throw treesError;
+
+  const { error: campaignError } = await supabase
+    .from("campaigns")
+    .delete()
+    .eq("id", campaignId);
+  if (campaignError) throw campaignError;
+};
+
 export const cloudUpsertPost = async (post: Post) =>
   supabase.from("posts").upsert(postRowOf(post));
 

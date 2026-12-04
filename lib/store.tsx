@@ -27,6 +27,8 @@ import type {
 import {
   getSpecies,
   isPrivilegedRole,
+  isLegacyMockCampaign,
+  isLegacyMockTree,
   isSuperAdminRole,
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -35,6 +37,7 @@ import { qrCodeFromValue } from "./qr";
 import { computeMunicipalities, municipalityById } from "./municipalities";
 import { pad3, sequenceFromId, todayISO } from "./utils";
 import {
+  cloudDeleteCampaign,
   cloudDeletePost,
   cloudInsertActivity,
   cloudInsertUser,
@@ -145,6 +148,7 @@ type AppContextValue = {
   escalateTree: (treeId: string, note: string) => void;
   createCampaign: (input: CampaignInput) => string | null;
   updateCampaign: (id: string, patch: Partial<Campaign>) => boolean;
+  deleteSite: (siteId: string) => Promise<boolean>;
   addTree: (input: TreeInput) => string | null;
   savePost: (input: PostInput, postId?: string) => void;
   deletePost: (postId: string) => void;
@@ -195,10 +199,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } else {
           setUsers(DEFAULT_USERS);
         }
-        if (Array.isArray(parsed.trees)) setTrees(parsed.trees);
-        if (Array.isArray(parsed.campaigns)) setCampaigns(parsed.campaigns);
+        // Strip any legacy demo sites (and their trees/logs) from the cached
+        // snapshot so old test sites never flash back on reload.
+        const cachedCampaigns = Array.isArray(parsed.campaigns)
+          ? parsed.campaigns
+          : [];
+        const mockCampaignIds = new Set(
+          cachedCampaigns
+            .filter(isLegacyMockCampaign)
+            .map((campaign) => campaign.id),
+        );
+        const cleanCampaigns = cachedCampaigns.filter(
+          (campaign) => !isLegacyMockCampaign(campaign),
+        );
+        const cachedTrees = Array.isArray(parsed.trees) ? parsed.trees : [];
+        const removedTree = (tree: Tree) =>
+          isLegacyMockTree(tree) ||
+          (!!tree.campaignId && mockCampaignIds.has(tree.campaignId));
+        const removedTreeIds = new Set(
+          cachedTrees.filter(removedTree).map((tree) => tree.id),
+        );
+        const cleanTrees = cachedTrees.filter((tree) => !removedTree(tree));
+
+        setTrees(cleanTrees);
+        setCampaigns(cleanCampaigns);
         if (Array.isArray(parsed.posts)) setPosts(parsed.posts);
-        if (Array.isArray(parsed.activities)) setActivities(parsed.activities);
+        if (Array.isArray(parsed.activities)) {
+          setActivities(
+            parsed.activities.filter(
+              (activity) =>
+                !activity.treeId || !removedTreeIds.has(activity.treeId),
+            ),
+          );
+        }
         if (Array.isArray(parsed.likedPosts)) setLikedPosts(parsed.likedPosts);
       }
     } catch {
@@ -953,6 +986,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [campaigns, user, notify],
   );
 
+  /**
+   * Permanently deletes a planting site (campaign) plus its trees and tree
+   * logs. State is cleared optimistically first so the UI and localStorage
+   * drop the site immediately, then the matching Supabase rows are removed.
+   */
+  const deleteSite = useCallback(
+    async (siteId: string) => {
+      const campaign = campaigns.find((c) => c.id === siteId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return false;
+      }
+
+      const allowed =
+        isSuperAdminRole(user?.role) ||
+        (user?.role === "municipality_admin" &&
+          user.municipalityId === campaign.municipalityId);
+      if (!allowed) {
+        notify(
+          "حذف المواقع متاح لأدمن البلدية (في بلديته) وأدمن الولاية فقط.",
+          "Deleting sites is reserved for municipality admins (in their municipality) and state admins.",
+          "error",
+        );
+        return false;
+      }
+
+      const removedTreeIds = new Set(
+        trees
+          .filter((tree) => tree.campaignId === siteId)
+          .map((tree) => tree.id),
+      );
+
+      setCampaigns((prev) => prev.filter((c) => c.id !== siteId));
+      setTrees((prev) =>
+        prev.filter((tree) => tree.campaignId !== siteId),
+      );
+      setActivities((prev) =>
+        prev.filter(
+          (activity) =>
+            !activity.treeId || !removedTreeIds.has(activity.treeId),
+        ),
+      );
+      if (modal?.type === "site" && modal.campaignId === siteId) {
+        setModal(null);
+      }
+
+      if (!isCloudConfigured()) {
+        notify(
+          "تم حذف الموقع محلياً. سيُحذف من السحابة عند تفعيل الاتصال.",
+          "Site deleted locally. It will be removed from the cloud once connected.",
+          "info",
+        );
+        return true;
+      }
+
+      try {
+        await cloudDeleteCampaign(siteId);
+        notify(
+          "تم حذف موقع التشجير نهائياً من السحابة.",
+          "Planting site permanently deleted from the cloud.",
+        );
+      } catch (error) {
+        console.error("Error deleting planting site:", error);
+        notify(
+          "تم حذف الموقع محلياً — تعذّر الحذف من السحابة. أعد المحاولة عند عودة الاتصال.",
+          "Site removed locally — cloud deletion failed. Retry when the connection is back.",
+          "error",
+        );
+      }
+      return true;
+    },
+    [campaigns, trees, user, modal, notify],
+  );
+
   const addTree = useCallback(
     (input: TreeInput) => {
       if (!user) {
@@ -1274,6 +1381,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       escalateTree,
       createCampaign,
       updateCampaign,
+      deleteSite,
       addTree,
       savePost,
       deletePost,
@@ -1320,6 +1428,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       escalateTree,
       createCampaign,
       updateCampaign,
+      deleteSite,
       addTree,
       savePost,
       deletePost,
