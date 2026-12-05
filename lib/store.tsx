@@ -20,6 +20,7 @@ import type {
   Post,
   PostInput,
   Role,
+  SitePhoto,
   Tree,
   TreeInput,
   View,
@@ -39,6 +40,7 @@ import { pad3, sequenceFromId, todayISO } from "./utils";
 import {
   cloudDeleteCampaign,
   cloudDeletePost,
+  cloudDeleteTree,
   cloudInsertActivity,
   cloudInsertUser,
   cloudInsertTrees,
@@ -72,6 +74,7 @@ type PersistedState = {
   posts: Post[];
   activities: Activity[];
   likedPosts: string[];
+  sitePhotos?: SitePhoto[];
 };
 
 type Stats = {
@@ -112,6 +115,7 @@ type AppContextValue = {
   posts: Post[];
   activities: Activity[];
   likedPosts: string[];
+  sitePhotos: SitePhoto[];
   municipalities: Municipality[];
   stats: Stats;
   findTree: (id: string) => Tree | undefined;
@@ -145,10 +149,19 @@ type AppContextValue = {
 
   /* Mutations */
   waterTree: (treeId: string) => boolean;
+  waterSite: (campaignId: string, note?: string) => boolean;
+  reportSiteIssue: (campaignId: string, note: string) => void;
+  addSitePhoto: (
+    campaignId: string,
+    dataUrl: string,
+    noteAr: string,
+    noteEn: string,
+  ) => void;
   escalateTree: (treeId: string, note: string) => void;
   createCampaign: (input: CampaignInput) => string | null;
   updateCampaign: (id: string, patch: Partial<Campaign>) => boolean;
   deleteSite: (siteId: string) => Promise<boolean>;
+  deleteTree: (treeId: string) => Promise<boolean>;
   addTree: (input: TreeInput) => string | null;
   savePost: (input: PostInput, postId?: string) => void;
   deletePost: (postId: string) => void;
@@ -175,6 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
+  const [sitePhotos, setSitePhotos] = useState<SitePhoto[]>([]);
   const [view, setViewState] = useState<View>("dashboard");
   const [modal, setModal] = useState<ModalState>(null);
   const [activeMunicipality, setActiveMunicipality] = useState<string | null>(null);
@@ -233,6 +247,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
         }
         if (Array.isArray(parsed.likedPosts)) setLikedPosts(parsed.likedPosts);
+        if (Array.isArray(parsed.sitePhotos)) {
+          setSitePhotos(
+            parsed.sitePhotos.filter(
+              (photo) => !mockCampaignIds.has(photo.campaignId),
+            ),
+          );
+        }
       }
     } catch {
       setUsers(DEFAULT_USERS);
@@ -252,6 +273,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         posts,
         activities,
         likedPosts,
+        sitePhotos,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {}
@@ -265,6 +287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     posts,
     activities,
     likedPosts,
+    sitePhotos,
   ]);
 
   useEffect(() => {
@@ -311,11 +334,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCloudStatus((prev) => (prev === "online" ? prev : "checking"));
     try {
       const snapshot = await fetchCloudData();
-      setTrees(snapshot.trees);
-      setCampaigns(snapshot.campaigns);
+      // Never reintroduce known legacy demo trees or their logs from the cloud.
+      const removedTreeIds = new Set(
+        snapshot.trees.filter(isLegacyMockTree).map((tree) => tree.id),
+      );
+      setTrees(snapshot.trees.filter((tree) => !isLegacyMockTree(tree)));
+      setCampaigns(snapshot.campaigns.filter((c) => !isLegacyMockCampaign(c)));
       setPosts(snapshot.posts);
       setUsers(snapshot.users);
-      setActivities(snapshot.activities);
+      setActivities(
+        snapshot.activities.filter(
+          (activity) =>
+            !activity.treeId || !removedTreeIds.has(activity.treeId),
+        ),
+      );
       setCloudStatus("online");
     } catch {
       setCloudStatus("offline");
@@ -720,6 +752,156 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [user, trees, notify, pushActivity],
   );
 
+  /**
+   * Logs a site-level watering in one tap. When the site has individual tree
+   * records their `lastWatered`/health/status are refreshed too, so every
+   * countdown and cloud row stays consistent; the care timeline entry always
+   * references the campaign code so the site can recover its last watering.
+   */
+  const waterSite = useCallback(
+    (campaignId: string, note?: string) => {
+      if (!user) {
+        notify(
+          "سجّل الدخول أو أنشئ حساباً متطوعاً لتسجيل السقايات.",
+          "Sign in or create a volunteer account to log waterings.",
+          "info",
+        );
+        setModal({ type: "auth", mode: "login" });
+        return false;
+      }
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return false;
+      }
+
+      const today = todayISO();
+      const siteTrees = trees.filter((tree) => tree.campaignId === campaignId);
+
+      setTrees((prev) =>
+        prev.map((tree) => {
+          if (tree.campaignId !== campaignId) return tree;
+          return {
+            ...tree,
+            waterings: tree.waterings + 1,
+            lastWatered: today,
+            health: Math.min(100, tree.health + 2),
+            status:
+              tree.status === "critical" || tree.status === "risk"
+                ? ("monitoring" as const)
+                : tree.status,
+          };
+        }),
+      );
+
+      siteTrees.forEach((tree) => {
+        const patch = {
+          waterings: tree.waterings + 1,
+          lastWatered: today,
+          health: Math.min(100, tree.health + 2),
+          status:
+            tree.status === "critical" || tree.status === "risk"
+              ? ("monitoring" as const)
+              : tree.status,
+        };
+        void cloudWaterTree(tree.id, patch).catch(() => undefined);
+      });
+
+      const wateredTotal = user.treesWatered + Math.max(1, siteTrees.length);
+      setUser((prev) =>
+        prev ? { ...prev, treesWatered: wateredTotal } : prev,
+      );
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === user.id ? { ...u, treesWatered: wateredTotal } : u,
+        ),
+      );
+      void cloudUpdateUser(user.id, { treesWatered: wateredTotal }).catch(
+        () => undefined,
+      );
+
+      const noteSuffix = note?.trim() ? ` — ${note.trim()}` : "";
+      pushActivity({
+        type: "water",
+        textAr: `تم سقي موقع ${campaign.nameAr} (${campaign.id})${noteSuffix}`,
+        textEn: `Watered the site ${campaign.nameEn} (${campaign.id})${noteSuffix}`,
+        municipalityId: campaign.municipalityId,
+        actor: fullName(user),
+      });
+
+      notify(
+        siteTrees.length > 0
+          ? `تم تسجيل سقي الموقع اليوم (${siteTrees.length} شجرة).`
+          : "تم تسجيل سقي الموقع اليوم.",
+        siteTrees.length > 0
+          ? `Site watering logged today (${siteTrees.length} trees).`
+          : "Site watering logged today.",
+      );
+      return true;
+    },
+    [user, campaigns, trees, notify, pushActivity],
+  );
+
+  /** Flags a care/watering need on a site. Open to every visitor. */
+  const reportSiteIssue = useCallback(
+    (campaignId: string, note: string) => {
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return;
+      }
+      const actor = user ? fullName(user) : undefined;
+      const detail = note.trim();
+      pushActivity({
+        type: "issue",
+        textAr: `${actor ?? "زائر"} أبلغ عن حاجة للموقع ${campaign.nameAr} (${campaign.id})${detail ? `: ${detail}` : ""}`,
+        textEn: `${actor ?? "A visitor"} reported a care need at ${campaign.nameEn} (${campaign.id})${detail ? `: ${detail}` : ""}`,
+        municipalityId: campaign.municipalityId,
+        actor: actor ?? "",
+      });
+      notify(
+        "تم إرسال البلاغ لفريق الرعاية. شكراً لملاحظتك!",
+        "Care report sent to the team. Thanks for flagging it!",
+      );
+    },
+    [user, campaigns, notify, pushActivity],
+  );
+
+  /** Adds a compressed field photo + note to the site's care timeline. */
+  const addSitePhoto = useCallback(
+    (campaignId: string, dataUrl: string, noteAr: string, noteEn: string) => {
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return;
+      }
+      const actor = user ? fullName(user) : undefined;
+      const photo: SitePhoto = {
+        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        campaignId,
+        dataUrl,
+        noteAr: noteAr.trim(),
+        noteEn: noteEn.trim(),
+        at: new Date().toISOString(),
+        actor: actor ?? "",
+      };
+      // Keep the local snapshot small enough to fit localStorage.
+      setSitePhotos((prev) => [photo, ...prev].slice(0, 8));
+      pushActivity({
+        type: "campaign",
+        textAr: `${actor ?? "زائر"} أضاف صورة ميدانية لموقع ${campaign.nameAr} (${campaign.id})`,
+        textEn: `${actor ?? "A visitor"} added a field photo to ${campaign.nameEn} (${campaign.id})`,
+        municipalityId: campaign.municipalityId,
+        actor: actor ?? "",
+      });
+      notify(
+        "تمت إضافة الصورة إلى سجل الرعاية.",
+        "Photo added to the care timeline.",
+      );
+    },
+    [user, campaigns, notify, pushActivity],
+  );
+
   const escalateTree = useCallback(
     (treeId: string, note: string) => {
       if (!user) {
@@ -1028,6 +1210,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             !activity.treeId || !removedTreeIds.has(activity.treeId),
         ),
       );
+      setSitePhotos((prev) =>
+        prev.filter((photo) => photo.campaignId !== siteId),
+      );
       if (modal?.type === "site" && modal.campaignId === siteId) {
         setModal(null);
       }
@@ -1058,6 +1243,69 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return true;
     },
     [campaigns, trees, user, modal, notify],
+  );
+
+  /**
+   * Permanently deletes a single tree plus its care/growth logs. Counters on
+   * the parent site are derived from the live `trees` array, so removing the
+   * record from state immediately updates every site total, the UI and the
+   * localStorage snapshot before the Supabase delete completes.
+   */
+  const deleteTree = useCallback(
+    async (treeId: string) => {
+      const tree = trees.find((tr) => tr.id === treeId);
+      if (!tree) {
+        notify("لم يتم العثور على الشجرة.", "Tree not found.", "error");
+        return false;
+      }
+
+      const allowed =
+        isSuperAdminRole(user?.role) ||
+        (user?.role === "municipality_admin" &&
+          user.municipalityId === tree.municipalityId);
+      if (!allowed) {
+        notify(
+          "حذف الأشجار متاح لأدمن البلدية (في بلديته) وأدمن الولاية فقط.",
+          "Deleting trees is reserved for municipality admins (in their municipality) and state admins.",
+          "error",
+        );
+        return false;
+      }
+
+      setTrees((prev) => prev.filter((tr) => tr.id !== treeId));
+      setActivities((prev) =>
+        prev.filter((activity) => activity.treeId !== treeId),
+      );
+      if (modal?.type === "passport" && modal.treeId === treeId) {
+        setModal(null);
+      }
+
+      if (!isCloudConfigured()) {
+        notify(
+          "تم حذف الشجرة محلياً. ستُحذف من السحابة عند تفعيل الاتصال.",
+          "Tree deleted locally. It will be removed from the cloud once connected.",
+          "info",
+        );
+        return true;
+      }
+
+      try {
+        await cloudDeleteTree(treeId);
+        notify(
+          "تم حذف الشجرة نهائياً من السحابة.",
+          "Tree permanently deleted from the cloud.",
+        );
+      } catch (error) {
+        console.error("Error deleting tree:", error);
+        notify(
+          "تم حذف الشجرة محلياً — تعذّر الحذف من السحابة. أعد المحاولة عند عودة الاتصال.",
+          "Tree removed locally — cloud deletion failed. Retry when the connection is back.",
+          "error",
+        );
+      }
+      return true;
+    },
+    [trees, user, modal, notify],
   );
 
   const addTree = useCallback(
@@ -1360,6 +1608,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       posts,
       activities,
       likedPosts,
+      sitePhotos,
       municipalities,
       stats,
       findTree,
@@ -1378,10 +1627,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signup,
       logout,
       waterTree,
+      waterSite,
+      reportSiteIssue,
+      addSitePhoto,
       escalateTree,
       createCampaign,
       updateCampaign,
       deleteSite,
+      deleteTree,
       addTree,
       savePost,
       deletePost,
@@ -1407,6 +1660,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       posts,
       activities,
       likedPosts,
+      sitePhotos,
       municipalities,
       stats,
       findTree,
@@ -1425,10 +1679,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signup,
       logout,
       waterTree,
+      waterSite,
+      reportSiteIssue,
+      addSitePhoto,
       escalateTree,
       createCampaign,
       updateCampaign,
       deleteSite,
+      deleteTree,
       addTree,
       savePost,
       deletePost,

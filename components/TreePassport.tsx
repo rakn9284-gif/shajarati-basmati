@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sprout,
   TreePine,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -42,6 +43,8 @@ export default function TreePassport({ treeId }: { treeId: string }) {
     closeModal,
     waterTree,
     escalateTree,
+    deleteTree,
+    isStateAdmin,
     user,
     campaigns,
     activities,
@@ -50,6 +53,8 @@ export default function TreePassport({ treeId }: { treeId: string }) {
   } = useApp();
   const [escalating, setEscalating] = useState(false);
   const [note, setNote] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const tree = findTree(treeId);
 
@@ -109,6 +114,21 @@ export default function TreePassport({ treeId }: { treeId: string }) {
   const campaign = campaigns.find((c) => c.id === tree.campaignId);
   const wateredToday = tree.lastWatered === todayISO();
   const canEscalate = user && user.role !== "volunteer";
+  const canDeleteTree =
+    !!user &&
+    (isStateAdmin ||
+      (user.role === "municipality_admin" &&
+        user.municipalityId === tree.municipalityId));
+
+  const handleDeleteTree = async () => {
+    if (!canDeleteTree || deleting) return;
+    setDeleting(true);
+    const deleted = await deleteTree(tree.id);
+    if (!deleted) {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
 
   const share = async () => {
     const text = `${tree.id} · ${lang === "ar" ? tree.speciesAr : tree.speciesEn} · ${lang === "ar" ? muni.nameAr : muni.nameEn}`;
@@ -462,6 +482,50 @@ export default function TreePassport({ treeId }: { treeId: string }) {
                   </button>
                 )}
               </div>
+
+              {canDeleteTree && (
+                confirmDelete ? (
+                  <div className="mt-2 rounded-xl border border-red-200 bg-red-50 p-2.5">
+                    <p className="flex items-start gap-1.5 text-[9.5px] font-semibold leading-snug text-red-700">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      {t(
+                        "سيتم حذف الشجرة وسجل سقايتها نهائياً. لا يمكن التراجع.",
+                        "This permanently deletes the tree and its care log. This cannot be undone.",
+                      )}
+                    </p>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        disabled={deleting}
+                        className="flex-1 rounded-lg border border-red-200 bg-white py-1.5 text-[10px] font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                      >
+                        {t("إلغاء", "Cancel")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteTree}
+                        disabled={deleting}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 py-1.5 text-[10px] font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+                      >
+                        <Trash2 className="size-3" />
+                        {deleting
+                          ? t("جارٍ الحذف…", "Deleting…")
+                          : t("تأكيد الحذف", "Confirm delete")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white py-2 text-[10px] font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t("حذف الشجرة", "Delete Tree")}
+                  </button>
+                )
+              )}
 
               {escalating && (
                 <div className="mt-2.5 rounded-xl bg-cream/80 p-2.5">

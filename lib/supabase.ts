@@ -363,6 +363,24 @@ export const cloudUpsertTree = async (tree: Tree) =>
   supabase.from("trees").upsert(treeRowOf(tree));
 
 /**
+ * Permanently deletes a single tree and its care/growth logs. Logs are
+ * removed first so no orphaned `activities` rows reference the deleted tree.
+ */
+export const cloudDeleteTree = async (treeId: string) => {
+  const { error: logError } = await supabase
+    .from("activities")
+    .delete()
+    .eq("tree_id", treeId);
+  if (logError) throw logError;
+
+  const { error: treeError } = await supabase
+    .from("trees")
+    .delete()
+    .eq("id", treeId);
+  if (treeError) throw treeError;
+};
+
+/**
  * One-click watering: increments the counter, stamps today and relaxes
  * the status — exactly what the passport modal shows afterwards.
  */

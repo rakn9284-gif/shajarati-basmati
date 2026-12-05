@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sprout,
   TreePine,
+  Trash2,
   UserRound,
   Users,
   X,
@@ -46,6 +47,7 @@ export default function Profile() {
     logout,
     updateProfile,
     notify,
+    deleteTree,
   } = useApp();
 
   const [editing, setEditing] = useState(false);
@@ -65,6 +67,22 @@ export default function Profile() {
     () => trees.filter((tr) => tr.plantedBy === fullName).slice(0, 4),
     [trees, fullName],
   );
+
+  const canDeleteTreeIn = (municipalityId: string) =>
+    !!user &&
+    (isSuperAdminRole(user.role) ||
+      (user.role === "municipality_admin" &&
+        user.municipalityId === municipalityId));
+
+  const removeTree = async (treeId: string) => {
+    const confirmed = window.confirm(
+      t(
+        `حذف الشجرة ${treeId} نهائياً؟ لا يمكن التراجع.`,
+        `Permanently delete tree ${treeId}? This cannot be undone.`,
+      ),
+    );
+    if (confirmed) await deleteTree(treeId);
+  };
 
   const startEdit = () => {
     if (!user) return;
@@ -566,27 +584,42 @@ export default function Profile() {
                 {myTrees.length > 0 ? (
                   <div className="mt-2 space-y-2">
                     {myTrees.map((tree) => (
-                      <button
+                      <div
                         key={tree.id}
-                        onClick={() =>
-                          openModal({ type: "passport", treeId: tree.id })
-                        }
-                        className="flex w-full items-center gap-2 rounded-2xl border border-line/60 bg-cream/50 p-2.5 text-start transition hover:border-brand/30 hover:bg-white"
+                        className="flex items-center gap-1.5 rounded-2xl border border-line/60 bg-cream/50 p-1.5 transition hover:border-brand/30 hover:bg-white"
                       >
-                        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-mint-soft text-brand">
-                          <TreePine className="size-3.5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-mono text-[10px] font-bold text-forest">
-                            {tree.id}
-                          </p>
-                          <p className="truncate text-[8.5px] text-charcoal/40">
-                            {lang === "ar" ? tree.speciesAr : tree.speciesEn} ·{" "}
-                            {municipalityName(tree.municipalityId, lang)}
-                          </p>
-                        </div>
-                        <ArrowUpRight className="size-3 text-brand" />
-                      </button>
+                        <button
+                          onClick={() =>
+                            openModal({ type: "passport", treeId: tree.id })
+                          }
+                          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1 text-start"
+                        >
+                          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-mint-soft text-brand">
+                            <TreePine className="size-3.5" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-mono text-[10px] font-bold text-forest">
+                              {tree.id}
+                            </p>
+                            <p className="truncate text-[8.5px] text-charcoal/40">
+                              {lang === "ar" ? tree.speciesAr : tree.speciesEn} ·{" "}
+                              {municipalityName(tree.municipalityId, lang)}
+                            </p>
+                          </div>
+                          <ArrowUpRight className="size-3 shrink-0 text-brand" />
+                        </button>
+                        {canDeleteTreeIn(tree.municipalityId) && (
+                          <button
+                            type="button"
+                            onClick={() => removeTree(tree.id)}
+                            aria-label={t("حذف الشجرة", "Delete Tree")}
+                            title={t("حذف الشجرة", "Delete Tree")}
+                            className="grid size-7 shrink-0 place-items-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:bg-red-50"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
                 ) : (
