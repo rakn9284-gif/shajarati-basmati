@@ -46,6 +46,7 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
     isAdmin,
     isStateAdmin,
     deleteSite,
+    deleteTree,
     notify,
   } = useApp();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -105,6 +106,17 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
       setDeleting(false);
       setConfirmDelete(false);
     }
+  };
+
+  const handleDeleteTree = async (treeId: string) => {
+    if (!canDeleteSite) return;
+    const confirmed = window.confirm(
+      t(
+        `حذف الشجرة ${treeId} نهائياً؟ لا يمكن التراجع.`,
+        `Permanently delete tree ${treeId}? This cannot be undone.`,
+      ),
+    );
+    if (confirmed) await deleteTree(treeId);
   };
 
   const muni = getMunicipality(campaign.municipalityId);
@@ -381,6 +393,64 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
               )}
             </div>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-line/70 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-forest">
+              <TreePine className="size-3.5 text-brand" />
+              {t("أشجار الموقع المسجّلة", "Registered site trees")}
+            </p>
+            <span className="rounded-full bg-cream px-2 py-0.5 font-mono text-[9px] font-bold text-charcoal/50">
+              {formatNumber(siteTrees.length, lang)}
+            </span>
+          </div>
+          {siteTrees.length === 0 ? (
+            <p className="mt-3 text-[10px] text-charcoal/45">
+              {t(
+                "لا توجد أشجار مسجّلة في هذا الموقع بعد.",
+                "No trees registered on this site yet.",
+              )}
+            </p>
+          ) : (
+            <div className="mt-2 divide-y divide-line/60">
+              {siteTrees.slice(0, 10).map((tree) => (
+                <div key={tree.id} className="flex items-center gap-1.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openModal({ type: "passport", treeId: tree.id })
+                    }
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-start transition hover:bg-cream/70"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-mint-soft text-brand">
+                      <TreePine className="size-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-mono text-[10px] font-bold text-forest">
+                        {tree.id}
+                      </span>
+                      <span className="block truncate text-[8.5px] text-charcoal/40">
+                        {lang === "ar" ? tree.speciesAr : tree.speciesEn} · R
+                        {tree.row}/C{tree.col}
+                      </span>
+                    </span>
+                  </button>
+                  {canDeleteSite && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTree(tree.id)}
+                      aria-label={t("حذف الشجرة", "Delete Tree")}
+                      title={t("حذف الشجرة", "Delete Tree")}
+                      className="grid size-7 shrink-0 place-items-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-50"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-forest/5 px-3 py-2.5 text-[9.5px] text-charcoal/50">

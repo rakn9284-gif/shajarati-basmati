@@ -39,6 +39,7 @@ import { pad3, sequenceFromId, todayISO } from "./utils";
 import {
   cloudDeleteCampaign,
   cloudDeletePost,
+  cloudDeleteTree,
   cloudInsertActivity,
   cloudInsertUser,
   cloudInsertTrees,
@@ -149,6 +150,7 @@ type AppContextValue = {
   createCampaign: (input: CampaignInput) => string | null;
   updateCampaign: (id: string, patch: Partial<Campaign>) => boolean;
   deleteSite: (siteId: string) => Promise<boolean>;
+  deleteTree: (treeId: string) => Promise<boolean>;
   addTree: (input: TreeInput) => string | null;
   savePost: (input: PostInput, postId?: string) => void;
   deletePost: (postId: string) => void;
@@ -311,11 +313,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCloudStatus((prev) => (prev === "online" ? prev : "checking"));
     try {
       const snapshot = await fetchCloudData();
-      setTrees(snapshot.trees);
-      setCampaigns(snapshot.campaigns);
+      // Never reintroduce known legacy demo trees or their logs from the cloud.
+      const removedTreeIds = new Set(
+        snapshot.trees.filter(isLegacyMockTree).map((tree) => tree.id),
+      );
+      setTrees(snapshot.trees.filter((tree) => !isLegacyMockTree(tree)));
+      setCampaigns(snapshot.campaigns.filter((c) => !isLegacyMockCampaign(c)));
       setPosts(snapshot.posts);
       setUsers(snapshot.users);
-      setActivities(snapshot.activities);
+      setActivities(
+        snapshot.activities.filter(
+          (activity) =>
+            !activity.treeId || !removedTreeIds.has(activity.treeId),
+        ),
+      );
       setCloudStatus("online");
     } catch {
       setCloudStatus("offline");
@@ -1060,6 +1071,69 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [campaigns, trees, user, modal, notify],
   );
 
+  /**
+   * Permanently deletes a single tree plus its care/growth logs. Counters on
+   * the parent site are derived from the live `trees` array, so removing the
+   * record from state immediately updates every site total, the UI and the
+   * localStorage snapshot before the Supabase delete completes.
+   */
+  const deleteTree = useCallback(
+    async (treeId: string) => {
+      const tree = trees.find((tr) => tr.id === treeId);
+      if (!tree) {
+        notify("لم يتم العثور على الشجرة.", "Tree not found.", "error");
+        return false;
+      }
+
+      const allowed =
+        isSuperAdminRole(user?.role) ||
+        (user?.role === "municipality_admin" &&
+          user.municipalityId === tree.municipalityId);
+      if (!allowed) {
+        notify(
+          "حذف الأشجار متاح لأدمن البلدية (في بلديته) وأدمن الولاية فقط.",
+          "Deleting trees is reserved for municipality admins (in their municipality) and state admins.",
+          "error",
+        );
+        return false;
+      }
+
+      setTrees((prev) => prev.filter((tr) => tr.id !== treeId));
+      setActivities((prev) =>
+        prev.filter((activity) => activity.treeId !== treeId),
+      );
+      if (modal?.type === "passport" && modal.treeId === treeId) {
+        setModal(null);
+      }
+
+      if (!isCloudConfigured()) {
+        notify(
+          "تم حذف الشجرة محلياً. ستُحذف من السحابة عند تفعيل الاتصال.",
+          "Tree deleted locally. It will be removed from the cloud once connected.",
+          "info",
+        );
+        return true;
+      }
+
+      try {
+        await cloudDeleteTree(treeId);
+        notify(
+          "تم حذف الشجرة نهائياً من السحابة.",
+          "Tree permanently deleted from the cloud.",
+        );
+      } catch (error) {
+        console.error("Error deleting tree:", error);
+        notify(
+          "تم حذف الشجرة محلياً — تعذّر الحذف من السحابة. أعد المحاولة عند عودة الاتصال.",
+          "Tree removed locally — cloud deletion failed. Retry when the connection is back.",
+          "error",
+        );
+      }
+      return true;
+    },
+    [trees, user, modal, notify],
+  );
+
   const addTree = useCallback(
     (input: TreeInput) => {
       if (!user) {
@@ -1382,6 +1456,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createCampaign,
       updateCampaign,
       deleteSite,
+      deleteTree,
       addTree,
       savePost,
       deletePost,
@@ -1429,6 +1504,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createCampaign,
       updateCampaign,
       deleteSite,
+      deleteTree,
       addTree,
       savePost,
       deletePost,

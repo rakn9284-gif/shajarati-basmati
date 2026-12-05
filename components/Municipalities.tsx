@@ -17,6 +17,7 @@ import {
   Search,
   Sprout,
   TreePine,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -62,6 +63,7 @@ export default function Municipalities() {
     setActiveMunicipality,
     notify,
     stats,
+    deleteTree,
   } = useApp();
 
   const [query, setQuery] = useState("");
@@ -101,6 +103,17 @@ export default function Municipalities() {
     !!active &&
     (isSuperAdminRole(user.role) ||
       (user.role === "municipality_admin" && user.municipalityId === active.id));
+
+  const removeTree = async (treeId: string) => {
+    if (!canManage) return;
+    const confirmed = window.confirm(
+      t(
+        `حذف الشجرة ${treeId} نهائياً؟ لا يمكن التراجع.`,
+        `Permanently delete tree ${treeId}? This cannot be undone.`,
+      ),
+    );
+    if (confirmed) await deleteTree(treeId);
+  };
 
   const newCampaign = () => {
     if (!user) {
@@ -385,25 +398,40 @@ export default function Municipalities() {
               {activeTrees.length > 0 ? (
                 <div className="divide-y divide-line/60">
                   {activeTrees.slice(0, 5).map((tree) => (
-                    <button
+                    <div
                       key={tree.id}
-                      onClick={() => openModal({ type: "passport", treeId: tree.id })}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-start transition hover:bg-cream/70"
+                      className="flex items-center gap-1.5 px-2 py-1.5"
                     >
-                      <span className="grid size-7 place-items-center rounded-lg bg-mint-soft text-brand">
-                        <TreePine className="size-3.5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-mono text-[10px] font-bold text-forest">
-                          {tree.id}
-                        </p>
-                        <p className="truncate text-[9px] text-charcoal/40">
-                          {lang === "ar" ? tree.speciesAr : tree.speciesEn} · R
-                          {tree.row}/C{tree.col} · {formatDate(tree.lastWatered, lang)}
-                        </p>
-                      </div>
-                      <StatusPill status={tree.status} lang={lang} />
-                    </button>
+                      <button
+                        onClick={() => openModal({ type: "passport", treeId: tree.id })}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1.5 py-1 text-start transition hover:bg-cream/70"
+                      >
+                        <span className="grid size-7 place-items-center rounded-lg bg-mint-soft text-brand">
+                          <TreePine className="size-3.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-mono text-[10px] font-bold text-forest">
+                            {tree.id}
+                          </p>
+                          <p className="truncate text-[9px] text-charcoal/40">
+                            {lang === "ar" ? tree.speciesAr : tree.speciesEn} · R
+                            {tree.row}/C{tree.col} · {formatDate(tree.lastWatered, lang)}
+                          </p>
+                        </div>
+                        <StatusPill status={tree.status} lang={lang} />
+                      </button>
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => removeTree(tree.id)}
+                          aria-label={t("حذف الشجرة", "Delete Tree")}
+                          title={t("حذف الشجرة", "Delete Tree")}
+                          className="grid size-7 shrink-0 place-items-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-50"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               ) : (
