@@ -278,14 +278,14 @@ button {
 
 /* ---------- Print ---------- */
 @page {
-  size: A4;
-  margin: 8mm;
+  size: A4 portrait;
+  margin: 15mm;
 }
 
 @media print {
   html,
   body {
-    background: #fff !important;
+    background: #ffffff !important;
     overflow: visible !important;
     height: auto !important;
   }
@@ -299,7 +299,7 @@ button {
 
   /* Neutralise every ancestor between the modal root and the sheet so
      overflow, max-height, transforms, backdrop filters and flex sizing
-     cannot clip or offset the printable area. */
+     cannot clip, offset or spill the printable area onto a second page. */
   body :has(#print-area) {
     position: static !important;
     display: block !important;
@@ -317,37 +317,31 @@ button {
     background: transparent !important;
   }
 
+  /* Strict single A4 sheet: fixed 265mm body inside the 15mm page margins. */
   #print-area {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
+    height: 265mm !important;
+    max-height: 265mm !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #fff !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
     box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    page-break-after: avoid;
+    break-after: avoid;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
   #print-area * {
     box-shadow: none !important;
-  }
-
-  /* A4 field sign: one clean page, no modal chrome or action buttons. */
-  #print-area.site-sign {
-    position: relative !important;
-    inset: auto !important;
-    min-height: 268mm !important;
-    border: 3px solid #123b2a !important;
-    border-radius: 0 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  #print-area.site-sign .site-sign-header,
-  #print-area.site-sign .site-sign-footer {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  #print-area.site-sign svg {
+  #print-area svg {
     max-width: 100% !important;
     height: auto !important;
   }
