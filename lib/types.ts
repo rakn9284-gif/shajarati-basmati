@@ -151,6 +151,17 @@ export interface Activity {
   treeId?: string;
 }
 
+/** A field photo attached to a planting site (stored locally on this device). */
+export interface SitePhoto {
+  id: string;
+  campaignId: string;
+  dataUrl: string;
+  noteAr: string;
+  noteEn: string;
+  at: string;
+  actor: string;
+}
+
 export type ModalState =
   | { type: "auth"; mode: "login" | "signup" }
   | { type: "passport"; treeId: string }

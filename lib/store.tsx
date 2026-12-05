@@ -20,6 +20,7 @@ import type {
   Post,
   PostInput,
   Role,
+  SitePhoto,
   Tree,
   TreeInput,
   View,
@@ -73,6 +74,7 @@ type PersistedState = {
   posts: Post[];
   activities: Activity[];
   likedPosts: string[];
+  sitePhotos?: SitePhoto[];
 };
 
 type Stats = {
@@ -113,6 +115,7 @@ type AppContextValue = {
   posts: Post[];
   activities: Activity[];
   likedPosts: string[];
+  sitePhotos: SitePhoto[];
   municipalities: Municipality[];
   stats: Stats;
   findTree: (id: string) => Tree | undefined;
@@ -146,6 +149,14 @@ type AppContextValue = {
 
   /* Mutations */
   waterTree: (treeId: string) => boolean;
+  waterSite: (campaignId: string, note?: string) => boolean;
+  reportSiteIssue: (campaignId: string, note: string) => void;
+  addSitePhoto: (
+    campaignId: string,
+    dataUrl: string,
+    noteAr: string,
+    noteEn: string,
+  ) => void;
   escalateTree: (treeId: string, note: string) => void;
   createCampaign: (input: CampaignInput) => string | null;
   updateCampaign: (id: string, patch: Partial<Campaign>) => boolean;
@@ -177,6 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
+  const [sitePhotos, setSitePhotos] = useState<SitePhoto[]>([]);
   const [view, setViewState] = useState<View>("dashboard");
   const [modal, setModal] = useState<ModalState>(null);
   const [activeMunicipality, setActiveMunicipality] = useState<string | null>(null);
@@ -235,6 +247,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
         }
         if (Array.isArray(parsed.likedPosts)) setLikedPosts(parsed.likedPosts);
+        if (Array.isArray(parsed.sitePhotos)) {
+          setSitePhotos(
+            parsed.sitePhotos.filter(
+              (photo) => !mockCampaignIds.has(photo.campaignId),
+            ),
+          );
+        }
       }
     } catch {
       setUsers(DEFAULT_USERS);
@@ -254,6 +273,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         posts,
         activities,
         likedPosts,
+        sitePhotos,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {}
@@ -267,6 +287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     posts,
     activities,
     likedPosts,
+    sitePhotos,
   ]);
 
   useEffect(() => {
@@ -731,6 +752,156 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [user, trees, notify, pushActivity],
   );
 
+  /**
+   * Logs a site-level watering in one tap. When the site has individual tree
+   * records their `lastWatered`/health/status are refreshed too, so every
+   * countdown and cloud row stays consistent; the care timeline entry always
+   * references the campaign code so the site can recover its last watering.
+   */
+  const waterSite = useCallback(
+    (campaignId: string, note?: string) => {
+      if (!user) {
+        notify(
+          "سجّل الدخول أو أنشئ حساباً متطوعاً لتسجيل السقايات.",
+          "Sign in or create a volunteer account to log waterings.",
+          "info",
+        );
+        setModal({ type: "auth", mode: "login" });
+        return false;
+      }
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return false;
+      }
+
+      const today = todayISO();
+      const siteTrees = trees.filter((tree) => tree.campaignId === campaignId);
+
+      setTrees((prev) =>
+        prev.map((tree) => {
+          if (tree.campaignId !== campaignId) return tree;
+          return {
+            ...tree,
+            waterings: tree.waterings + 1,
+            lastWatered: today,
+            health: Math.min(100, tree.health + 2),
+            status:
+              tree.status === "critical" || tree.status === "risk"
+                ? ("monitoring" as const)
+                : tree.status,
+          };
+        }),
+      );
+
+      siteTrees.forEach((tree) => {
+        const patch = {
+          waterings: tree.waterings + 1,
+          lastWatered: today,
+          health: Math.min(100, tree.health + 2),
+          status:
+            tree.status === "critical" || tree.status === "risk"
+              ? ("monitoring" as const)
+              : tree.status,
+        };
+        void cloudWaterTree(tree.id, patch).catch(() => undefined);
+      });
+
+      const wateredTotal = user.treesWatered + Math.max(1, siteTrees.length);
+      setUser((prev) =>
+        prev ? { ...prev, treesWatered: wateredTotal } : prev,
+      );
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === user.id ? { ...u, treesWatered: wateredTotal } : u,
+        ),
+      );
+      void cloudUpdateUser(user.id, { treesWatered: wateredTotal }).catch(
+        () => undefined,
+      );
+
+      const noteSuffix = note?.trim() ? ` — ${note.trim()}` : "";
+      pushActivity({
+        type: "water",
+        textAr: `تم سقي موقع ${campaign.nameAr} (${campaign.id})${noteSuffix}`,
+        textEn: `Watered the site ${campaign.nameEn} (${campaign.id})${noteSuffix}`,
+        municipalityId: campaign.municipalityId,
+        actor: fullName(user),
+      });
+
+      notify(
+        siteTrees.length > 0
+          ? `تم تسجيل سقي الموقع اليوم (${siteTrees.length} شجرة).`
+          : "تم تسجيل سقي الموقع اليوم.",
+        siteTrees.length > 0
+          ? `Site watering logged today (${siteTrees.length} trees).`
+          : "Site watering logged today.",
+      );
+      return true;
+    },
+    [user, campaigns, trees, notify, pushActivity],
+  );
+
+  /** Flags a care/watering need on a site. Open to every visitor. */
+  const reportSiteIssue = useCallback(
+    (campaignId: string, note: string) => {
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return;
+      }
+      const actor = user ? fullName(user) : undefined;
+      const detail = note.trim();
+      pushActivity({
+        type: "issue",
+        textAr: `${actor ?? "زائر"} أبلغ عن حاجة للموقع ${campaign.nameAr} (${campaign.id})${detail ? `: ${detail}` : ""}`,
+        textEn: `${actor ?? "A visitor"} reported a care need at ${campaign.nameEn} (${campaign.id})${detail ? `: ${detail}` : ""}`,
+        municipalityId: campaign.municipalityId,
+        actor: actor ?? "",
+      });
+      notify(
+        "تم إرسال البلاغ لفريق الرعاية. شكراً لملاحظتك!",
+        "Care report sent to the team. Thanks for flagging it!",
+      );
+    },
+    [user, campaigns, notify, pushActivity],
+  );
+
+  /** Adds a compressed field photo + note to the site's care timeline. */
+  const addSitePhoto = useCallback(
+    (campaignId: string, dataUrl: string, noteAr: string, noteEn: string) => {
+      const campaign = campaigns.find((c) => c.id === campaignId);
+      if (!campaign) {
+        notify("لم يتم العثور على موقع التشجير.", "Planting site not found.", "error");
+        return;
+      }
+      const actor = user ? fullName(user) : undefined;
+      const photo: SitePhoto = {
+        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        campaignId,
+        dataUrl,
+        noteAr: noteAr.trim(),
+        noteEn: noteEn.trim(),
+        at: new Date().toISOString(),
+        actor: actor ?? "",
+      };
+      // Keep the local snapshot small enough to fit localStorage.
+      setSitePhotos((prev) => [photo, ...prev].slice(0, 8));
+      pushActivity({
+        type: "campaign",
+        textAr: `${actor ?? "زائر"} أضاف صورة ميدانية لموقع ${campaign.nameAr} (${campaign.id})`,
+        textEn: `${actor ?? "A visitor"} added a field photo to ${campaign.nameEn} (${campaign.id})`,
+        municipalityId: campaign.municipalityId,
+        actor: actor ?? "",
+      });
+      notify(
+        "تمت إضافة الصورة إلى سجل الرعاية.",
+        "Photo added to the care timeline.",
+      );
+    },
+    [user, campaigns, notify, pushActivity],
+  );
+
   const escalateTree = useCallback(
     (treeId: string, note: string) => {
       if (!user) {
@@ -1038,6 +1209,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           (activity) =>
             !activity.treeId || !removedTreeIds.has(activity.treeId),
         ),
+      );
+      setSitePhotos((prev) =>
+        prev.filter((photo) => photo.campaignId !== siteId),
       );
       if (modal?.type === "site" && modal.campaignId === siteId) {
         setModal(null);
@@ -1434,6 +1608,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       posts,
       activities,
       likedPosts,
+      sitePhotos,
       municipalities,
       stats,
       findTree,
@@ -1452,6 +1627,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signup,
       logout,
       waterTree,
+      waterSite,
+      reportSiteIssue,
+      addSitePhoto,
       escalateTree,
       createCampaign,
       updateCampaign,
@@ -1482,6 +1660,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       posts,
       activities,
       likedPosts,
+      sitePhotos,
       municipalities,
       stats,
       findTree,
@@ -1500,6 +1679,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signup,
       logout,
       waterTree,
+      waterSite,
+      reportSiteIssue,
+      addSitePhoto,
       escalateTree,
       createCampaign,
       updateCampaign,
