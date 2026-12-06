@@ -32,6 +32,7 @@ import { qrDeepLink } from "@/lib/qr";
 import { compressImage } from "@/lib/image";
 import { lastWateredForSite, siteWateringState } from "@/lib/site";
 import { formatDate, formatNumber, todayISO } from "@/lib/utils";
+import { formatCoordinate } from "@/lib/geo";
 import type { Campaign } from "@/lib/types";
 import { Badge, Modal, Progress } from "./ui";
 import SpeciesBadges from "./SpeciesBadges";
@@ -205,7 +206,7 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
   const lat = campaign.lat;
   const lng = campaign.lng;
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${(lng - 0.006).toFixed(5)}%2C${(lat - 0.004).toFixed(5)}%2C${(lng + 0.006).toFixed(5)}%2C${(lat + 0.004).toFixed(5)}&layer=mapnik&marker=${lat.toFixed(5)}%2C${lng.toFixed(5)}`;
+  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${formatCoordinate(lng - 0.006)}%2C${formatCoordinate(lat - 0.004)}%2C${formatCoordinate(lng + 0.006)}%2C${formatCoordinate(lat + 0.004)}&layer=mapnik&marker=${formatCoordinate(lat)}%2C${formatCoordinate(lng)}`;
 
   const needsWatering =
     campaign.status === "active" && watering.tone === "urgent";
@@ -514,7 +515,7 @@ export default function CampaignSite({ campaignId }: { campaignId: string }) {
                   dir="ltr"
                 >
                   <Navigation className="size-3 text-brand" />
-                  {lat.toFixed(5)}, {lng.toFixed(5)}
+                  {formatCoordinate(lat)}, {formatCoordinate(lng)}
                 </span>
                 <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[9.5px] font-bold text-brand">
                   {t("الجهة المنظمة", "Organizer")}: {organizer}

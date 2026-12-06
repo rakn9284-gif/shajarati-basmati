@@ -1,10 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
   Check,
   ChevronDown,
+  Crosshair,
   Grid3X3,
   Info,
   MapPin,
@@ -16,8 +18,23 @@ import { useApp } from "@/lib/store";
 import { getMunicipality, municipalityById, municipalities } from "@/lib/municipalities";
 import { SPECIES, getSpecies } from "@/lib/data";
 import { cn, pad3, sequenceFromId, todayISO } from "@/lib/utils";
+import {
+  coordinateWarning,
+  getCurrentCoordinates,
+  parseCoordinate,
+  parseCoordinatePair,
+} from "@/lib/geo";
 import { Badge, Modal } from "./ui";
 import { TreeArt } from "./TreeArt";
+
+const LocationPickerMap = dynamic(() => import("./LocationPickerMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="grid size-full place-items-center bg-mint-soft/60 text-[10px] font-semibold text-brand/70">
+      …
+    </div>
+  ),
+});
 
 export default function TreeForm({ campaignId }: { campaignId?: string }) {
   const {
@@ -48,6 +65,7 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
   const [col, setCol] = useState(1);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  const [gpsBusy, setGpsBusy] = useState(false);
 
   const muni = municipalityById(municipalityId) ?? getMunicipality("skikda");
   const muniLocked = user?.role === "municipality_admin";
@@ -58,6 +76,10 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
   const [lng, setLng] = useState(
     String(linkedCampaign?.lng ?? muni.lng),
   );
+  const parsedCoords = parseCoordinatePair(lat, lng);
+  const coordsWarning = parsedCoords
+    ? coordinateWarning(parsedCoords.lat, parsedCoords.lng)
+    : null;
 
   // Keep coordinates in sync when the municipality selector changes
   const onMunicipalityChange = (nextId: string) => {
@@ -67,6 +89,36 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
       setLat(String(next.lat));
       setLng(String(next.lng));
     }
+  };
+
+  /** Write the exact numbers reported by the map pin (no rounding). */
+  const pickPin = (nextLat: number, nextLng: number) => {
+    setLat(String(nextLat));
+    setLng(String(nextLng));
+  };
+
+  const useCurrentGps = () => {
+    setError("");
+    setGpsBusy(true);
+    getCurrentCoordinates()
+      .then((coords) => {
+        setLat(String(coords.lat));
+        setLng(String(coords.lng));
+      })
+      .catch(() =>
+        setError(
+          t(
+            "تعذّر قراءة موقعك الحالي. تحقق من إذن الموقع في المتصفح ثم أعد المحاولة، أو أدخل الإحداثيات يدوياً.",
+            "Could not read your current location. Check the browser location permission and try again, or enter the coordinates manually.",
+          ),
+        ),
+      )
+      .finally(() => setGpsBusy(false));
+  };
+
+  const swapCoordinates = () => {
+    setLat(lng);
+    setLng(lat);
   };
 
   const nextSeq = useMemo(() => {
@@ -108,18 +160,8 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
       setError(t("إحداثيات الصف والعمود يجب أن تكون أكبر من صفر.", "Row and column must be greater than zero."));
       return;
     }
-    const latNum = Number(lat);
-    const lngNum = Number(lng);
-    if (
-      lat.trim() === "" ||
-      lng.trim() === "" ||
-      Number.isNaN(latNum) ||
-      Number.isNaN(lngNum) ||
-      latNum < -90 ||
-      latNum > 90 ||
-      lngNum < -180 ||
-      lngNum > 180
-    ) {
+    const coords = parseCoordinatePair(lat, lng);
+    if (!coords) {
       setError(
         t(
           "يرجى إدخال إحداثيات جغرافية صحيحة (خط عرض بين -90 و90، وخط طول بين -180 و180).",
@@ -136,8 +178,8 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
       plantedAt,
       row,
       col,
-      lat: Number(latNum.toFixed(6)),
-      lng: Number(lngNum.toFixed(6)),
+      lat: parseCoordinate(lat),
+      lng: parseCoordinate(lng),
       notesAr: notes.trim() || undefined,
       notesEn: notes.trim() || undefined,
     });
@@ -324,10 +366,65 @@ export default function TreeForm({ campaignId }: { campaignId?: string }) {
                 />
               </div>
             </div>
-            <p className="mt-1 text-[8.5px] text-charcoal/35">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p
+                className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-forest"
+                dir="ltr"
+              >
+                <MapPin className="size-3 text-brand" />
+                {lat.trim() || "—"}, {lng.trim() || "—"}
+              </p>
+              <button
+                type="button"
+                onClick={useCurrentGps}
+                disabled={gpsBusy}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-mint-soft px-3 py-1.5 text-[10px] font-bold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
+              >
+                <Crosshair className={cn("size-3.5", gpsBusy && "animate-spin")} />
+                {gpsBusy
+                  ? t("جارٍ تحديد الموقع…", "Locating…")
+                  : t("استخدم موقعي الحالي", "Use current GPS")}
+              </button>
+            </div>
+
+            {coordsWarning === "swapped" && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FBF2DC] px-3 py-2 text-[9.5px] font-medium text-[#8A6516]">
+                <span>
+                  {t(
+                    "يبدو أن خط العرض وخط الطول مبدّلان: لسكيكدة خط العرض ‎36.5–37.1 وخط الطول ‎6.3–7.4.",
+                    "Latitude and longitude look swapped: Skikda latitude is ~36.5–37.1 and longitude ~6.3–7.4.",
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={swapCoordinates}
+                  className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-[#8A6516] ring-1 ring-[#D9B96A]"
+                >
+                  {t("تبديل", "Swap")}
+                </button>
+              </div>
+            )}
+            {coordsWarning === "outside-skikda" && (
+              <div className="mt-2 rounded-xl bg-[#FBF2DC] px-3 py-2 text-[9.5px] font-medium text-[#8A6516]">
+                {t(
+                  "هذه الإحداثيات خارج نطاق ولاية سكيكدة — تحقق من الدبوس قبل الحفظ.",
+                  "These coordinates fall outside Skikda Wilaya — double-check the pin before saving.",
+                )}
+              </div>
+            )}
+
+            <div className="relative z-0 mt-2 h-44 overflow-hidden rounded-2xl border border-line/70 bg-mint-soft/40">
+              <LocationPickerMap
+                lat={parsedCoords?.lat ?? null}
+                lng={parsedCoords?.lng ?? null}
+                onChange={pickPin}
+                center={[muni.lat, muni.lng]}
+              />
+            </div>
+            <p className="mt-1.5 text-[8.5px] leading-snug text-charcoal/35">
               {t(
-                `مضبوطة تلقائياً على مركز ${muni.nameAr} — عدّلها لموقع الشجرة بدقة.`,
-                `Pre-filled with the centre of ${muni.nameEn} — adjust to the exact tree location.`,
+                `مضبوطة تلقائياً على مركز ${muni.nameAr} — انقر على الخريطة أو اسحب الدبوس لضبط موقع الشجرة بدقة.`,
+                `Pre-filled with the centre of ${muni.nameEn} — click the map or drag the pin to set the exact tree location.`,
               )}
             </p>
           </div>

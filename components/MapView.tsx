@@ -13,6 +13,7 @@ import {
 import { useApp } from "@/lib/store";
 import { isSuperAdminRole, STATUS_META } from "@/lib/data";
 import { formatNumber } from "@/lib/utils";
+import { formatCoordinate } from "@/lib/geo";
 import { Badge, MiniMetric, Progress, StatusPill } from "./ui";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), {
@@ -134,7 +135,7 @@ export default function MapView() {
                 {lang === "ar" ? active.nameAr : active.nameEn}
               </p>
               <p className="text-[9.5px] text-charcoal/40" dir="ltr">
-                {active.lat.toFixed(5)}, {active.lng.toFixed(5)}
+                {formatCoordinate(active.lat)}, {formatCoordinate(active.lng)}
               </p>
             </div>
             <StatusPill status={active.status} lang={lang} />

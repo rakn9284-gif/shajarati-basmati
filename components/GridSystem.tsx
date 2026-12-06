@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -7,6 +8,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  Crosshair,
   Grid3X3,
   Info,
   LayoutGrid,
@@ -29,7 +31,23 @@ import {
 } from "@/lib/municipalities";
 import { SPECIES } from "@/lib/data";
 import { cn, formatDate, todayISO } from "@/lib/utils";
+import {
+  coordinateWarning,
+  formatCoordinate,
+  getCurrentCoordinates,
+  parseCoordinate,
+  parseCoordinatePair,
+} from "@/lib/geo";
 import { Badge, Modal, Progress } from "./ui";
+
+const LocationPickerMap = dynamic(() => import("./LocationPickerMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="grid size-full place-items-center bg-mint-soft/60 text-[10px] font-semibold text-brand/70">
+      …
+    </div>
+  ),
+});
 
 const STEPS = [
   { ar: "معلومات الحملة", en: "Campaign details" },
@@ -128,10 +146,15 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
   );
   const [spacing, setSpacing] = useState(editingCampaign?.spacing ?? 4);
   const [error, setError] = useState("");
+  const [gpsBusy, setGpsBusy] = useState(false);
 
   const muni = municipalityById(municipalityId) ?? initialMuni;
   const [lat, setLat] = useState(String(editingCampaign?.lat ?? muni.lat));
   const [lng, setLng] = useState(String(editingCampaign?.lng ?? muni.lng));
+  const parsedCoords = parseCoordinatePair(lat, lng);
+  const coordsWarning = parsedCoords
+    ? coordinateWarning(parsedCoords.lat, parsedCoords.lng)
+    : null;
   const steps = isEdit ? [STEPS[0], STEPS[2]] : STEPS;
   const finalStep = steps.length - 1;
   const count = speciesList.reduce(
@@ -171,6 +194,36 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
     }
   };
 
+  /** Write the exact numbers reported by the map pin (no rounding). */
+  const pickPin = (nextLat: number, nextLng: number) => {
+    setLat(String(nextLat));
+    setLng(String(nextLng));
+  };
+
+  const useCurrentGps = () => {
+    setError("");
+    setGpsBusy(true);
+    getCurrentCoordinates()
+      .then((coords) => {
+        setLat(String(coords.lat));
+        setLng(String(coords.lng));
+      })
+      .catch(() =>
+        setError(
+          t(
+            "تعذّر قراءة موقعك الحالي. تحقق من إذن الموقع في المتصفح ثم أعد المحاولة، أو أدخل الإحداثيات يدوياً.",
+            "Could not read your current location. Check the browser location permission and try again, or enter the coordinates manually.",
+          ),
+        ),
+      )
+      .finally(() => setGpsBusy(false));
+  };
+
+  const swapCoordinates = () => {
+    setLat(lng);
+    setLng(lat);
+  };
+
   const next = () => {
     setError("");
     if (step === 0) {
@@ -203,18 +256,8 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
         setError(t("يرجى اختيار تاريخ الحملة.", "Choose a campaign date."));
         return;
       }
-      const latNum = Number(lat);
-      const lngNum = Number(lng);
-      if (
-        lat.trim() === "" ||
-        lng.trim() === "" ||
-        Number.isNaN(latNum) ||
-        Number.isNaN(lngNum) ||
-        latNum < -90 ||
-        latNum > 90 ||
-        lngNum < -180 ||
-        lngNum > 180
-      ) {
+      const coords = parseCoordinatePair(lat, lng);
+      if (!coords) {
         setError(
           t(
             "يرجى إدخال إحداثيات جغرافية صحيحة لموقع الحملة (خط عرض بين -90 و90، وخط طول بين -180 و180).",
@@ -256,8 +299,8 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
       municipalityId,
       date,
       speciesList: speciesPayload,
-      lat: Number(Number(lat).toFixed(6)),
-      lng: Number(Number(lng).toFixed(6)),
+      lat: parseCoordinate(lat),
+      lng: parseCoordinate(lng),
       organizer: organizer.trim(),
     };
 
@@ -546,10 +589,66 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
                   />
                 </div>
               </div>
-              <p className="mt-1 text-[8.5px] text-charcoal/35">
+
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p
+                  className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-forest"
+                  dir="ltr"
+                >
+                  <MapPin className="size-3 text-brand" />
+                  {lat.trim() || "—"}, {lng.trim() || "—"}
+                </p>
+                <button
+                  type="button"
+                  onClick={useCurrentGps}
+                  disabled={gpsBusy}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-mint-soft px-3 py-1.5 text-[10px] font-bold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
+                >
+                  <Crosshair className={cn("size-3.5", gpsBusy && "animate-spin")} />
+                  {gpsBusy
+                    ? t("جارٍ تحديد الموقع…", "Locating…")
+                    : t("استخدم موقعي الحالي", "Use current GPS")}
+                </button>
+              </div>
+
+              {coordsWarning === "swapped" && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FBF2DC] px-3 py-2 text-[9.5px] font-medium text-[#8A6516]">
+                  <span>
+                    {t(
+                      "يبدو أن خط العرض وخط الطول مبدّلان: لسكيكدة خط العرض ‎36.5–37.1 وخط الطول ‎6.3–7.4.",
+                      "Latitude and longitude look swapped: Skikda latitude is ~36.5–37.1 and longitude ~6.3–7.4.",
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={swapCoordinates}
+                    className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-[#8A6516] ring-1 ring-[#D9B96A]"
+                  >
+                    {t("تبديل", "Swap")}
+                  </button>
+                </div>
+              )}
+              {coordsWarning === "outside-skikda" && (
+                <div className="mt-2 rounded-xl bg-[#FBF2DC] px-3 py-2 text-[9.5px] font-medium text-[#8A6516]">
+                  {t(
+                    "هذه الإحداثيات خارج نطاق ولاية سكيكدة — تحقق من الدبوس قبل الحفظ.",
+                    "These coordinates fall outside Skikda Wilaya — double-check the pin before saving.",
+                  )}
+                </div>
+              )}
+
+              <div className="relative z-0 mt-2 h-52 overflow-hidden rounded-2xl border border-line/70 bg-mint-soft/40">
+                <LocationPickerMap
+                  lat={parsedCoords?.lat ?? null}
+                  lng={parsedCoords?.lng ?? null}
+                  onChange={pickPin}
+                  center={[muni.lat, muni.lng]}
+                />
+              </div>
+              <p className="mt-1.5 text-[8.5px] leading-snug text-charcoal/35">
                 {t(
-                  `نقطة ارتكاز الحملة على الخريطة الحقيقية — تُضبط تلقائياً على مركز ${muni.nameAr}.`,
-                  `The campaign anchor on the real map — pre-filled with the centre of ${muni.nameEn}.`,
+                  "انقر على الخريطة أو اسحب الدبوس لضبط الموقع بدقة — تُحفظ الإحداثيات كما تظهر تماماً.",
+                  "Click the map or drag the pin to fine-tune the site — coordinates are saved exactly as shown.",
                 )}
               </p>
             </div>
@@ -892,8 +991,8 @@ export default function GridSystem({ campaignId }: { campaignId?: string }) {
                   { label: t("الأنواع", "Species"), value: `${speciesList.length}` },
                   { label: t("التباعد", "Spacing"), value: `${spacing} m` },
                   { label: t("الأبعاد", "Dimensions"), value: `${cols}×${rows}` },
-                  { label: t("خط العرض", "Latitude"), value: Number(lat).toFixed(6) },
-                  { label: t("خط الطول", "Longitude"), value: Number(Number(lng).toFixed(6)) },
+                  { label: t("خط العرض", "Latitude"), value: lat.trim() ? formatCoordinate(parseCoordinate(lat)) : "—" },
+                  { label: t("خط الطول", "Longitude"), value: lng.trim() ? formatCoordinate(parseCoordinate(lng)) : "—" },
                 ].map((item) => (
                   <div key={item.label}>
                     <p className="text-[8.5px] uppercase tracking-wide text-charcoal/35">{item.label}</p>

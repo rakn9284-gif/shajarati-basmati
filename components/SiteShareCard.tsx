@@ -13,6 +13,7 @@ import { useApp } from "@/lib/store";
 import { getMunicipality } from "@/lib/municipalities";
 import { qrDeepLink } from "@/lib/qr";
 import { formatDate, formatNumber } from "@/lib/utils";
+import { formatCoordinate } from "@/lib/geo";
 import type { Campaign, Tree } from "@/lib/types";
 import { Modal } from "./ui";
 
@@ -237,8 +238,8 @@ export default function SiteShareCard({
     ctx.font = font(500, 26);
     ctx.fillText(
       isAr
-        ? `${formatDate(campaign.date, lang)} · ${campaign.lat.toFixed(4)}, ${campaign.lng.toFixed(4)}`
-        : `${formatDate(campaign.date, lang)} · ${campaign.lat.toFixed(4)}, ${campaign.lng.toFixed(4)}`,
+        ? `${formatDate(campaign.date, lang)} · ${formatCoordinate(campaign.lat)}, ${formatCoordinate(campaign.lng)}`
+        : `${formatDate(campaign.date, lang)} · ${formatCoordinate(campaign.lat)}, ${formatCoordinate(campaign.lng)}`,
       brandX,
       infoY + 42,
     );
