@@ -13,7 +13,6 @@ import { useApp } from "@/lib/store";
 import { getMunicipality } from "@/lib/municipalities";
 import { qrDeepLink } from "@/lib/qr";
 import { formatDate, formatNumber } from "@/lib/utils";
-import { formatCoordinate } from "@/lib/geo";
 import type { Campaign, Tree } from "@/lib/types";
 import { Modal } from "./ui";
 
@@ -150,7 +149,7 @@ export default function SiteShareCard({
     const margin = 72;
     const left = margin;
     const right = SIZE - margin;
-    const brandX = isAr ? right : left;
+    const centerX = SIZE / 2;
 
     ctx.clearRect(0, 0, SIZE, SIZE);
     ctx.fillStyle = FOREST;
@@ -178,81 +177,96 @@ export default function SiteShareCard({
     }
     ctx.restore();
 
-    // Brand row
+    /* ---------- Header: white emblem + brand, grouped top-right (AR) -------- */
+    const headerTop = 64;
+    const emblemCenterY = headerTop + 58;
+    const brandTextX = isAr ? right - 150 : left + 150;
+    const emblemX = isAr ? right - 76 : left + 76;
+
     ctx.textBaseline = "alphabetic";
     ctx.direction = isAr ? "rtl" : "ltr";
     ctx.textAlign = isAr ? "right" : "left";
-    ctx.fillStyle = MINT;
+
+    ctx.fillStyle = "#FFFFFF";
     ctx.font = font(800, 54);
-    ctx.fillText(isAr ? "حملتي" : "Hamlati", brandX, 138);
+    ctx.fillText(isAr ? "حملتي" : "Hamlati", brandTextX, headerTop + 66);
+
     ctx.fillStyle = "rgba(246,242,232,0.72)";
     ctx.font = font(500, 26);
     ctx.fillText(
       isAr ? "منصة ولاية سكيكدة" : "Skikda Wilaya Platform",
-      brandX,
-      178,
+      brandTextX,
+      headerTop + 102,
     );
 
-    const emblemX = isAr ? left + 34 : right - 34;
-    drawLeaf(ctx, emblemX - 10, 130, 74, 30, -0.5, MINT);
-    drawLeaf(ctx, emblemX + 26, 130, 74, 30, 0.5, "#8FD3A8");
+    drawLeaf(ctx, emblemX - 12, emblemCenterY, 64, 26, -0.5, "#FFFFFF");
+    drawLeaf(
+      ctx,
+      emblemX + 14,
+      emblemCenterY,
+      64,
+      26,
+      0.5,
+      "rgba(255,255,255,0.82)",
+    );
 
     // Divider
     ctx.strokeStyle = "rgba(246,242,232,0.18)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(left, 218);
-    ctx.lineTo(right, 218);
+    ctx.moveTo(left, 212);
+    ctx.lineTo(right, 212);
     ctx.stroke();
 
-    // Campaign title
+    /* ---------- Centered title + clean metadata (no raw GPS) ---------- */
     const title = isAr ? campaign.nameAr : campaign.nameEn;
-    const maxTitleWidth = SIZE - margin * 2;
-    let titleSize = 66;
+    const maxTitleWidth = SIZE - margin * 2 - 40;
+    let titleSize = 64;
     ctx.font = font(800, titleSize);
-    let lines = wrapLines(ctx, title, maxTitleWidth);
-    while (lines.length > 2 && titleSize > 40) {
+    let titleLines = wrapLines(ctx, title, maxTitleWidth);
+    while (titleLines.length > 3 && titleSize > 42) {
       titleSize -= 4;
       ctx.font = font(800, titleSize);
-      lines = wrapLines(ctx, title, maxTitleWidth);
+      titleLines = wrapLines(ctx, title, maxTitleWidth);
     }
-    ctx.fillStyle = CREAM;
-    let titleY = 310;
-    lines.slice(0, 2).forEach((line) => {
-      ctx.fillText(line, brandX, titleY);
-      titleY += titleSize + 12;
+    titleLines = titleLines.slice(0, 3);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#FFFFFF";
+    const titleLineHeight = titleSize + 10;
+    const titleStartY =
+      titleLines.length >= 3 ? 276 : titleLines.length === 2 ? 296 : 326;
+    titleLines.forEach((line, index) => {
+      ctx.fillText(line, centerX, titleStartY + index * titleLineHeight);
     });
+    const titleBottomY =
+      titleStartY + Math.max(0, titleLines.length - 1) * titleLineHeight;
 
-    // Location + date
-    const infoY = titleY + 34;
+    const locationY = titleBottomY + 58;
     ctx.fillStyle = "#A9DDBD";
-    ctx.font = font(600, 30);
+    ctx.font = font(600, 34);
     ctx.fillText(
       isAr
-        ? `بلدية ${muniName} · ولاية سكيكدة`
-        : `${muniName} Municipality · Skikda Wilaya`,
-      brandX,
-      infoY,
-    );
-    ctx.fillStyle = "rgba(246,242,232,0.68)";
-    ctx.font = font(500, 26);
-    ctx.fillText(
-      isAr
-        ? `${formatDate(campaign.date, lang)} · ${formatCoordinate(campaign.lat)}, ${formatCoordinate(campaign.lng)}`
-        : `${formatDate(campaign.date, lang)} · ${formatCoordinate(campaign.lat)}, ${formatCoordinate(campaign.lng)}`,
-      brandX,
-      infoY + 42,
+        ? `بلدية ${muniName} • ولاية سكيكدة`
+        : `${muniName} Municipality • Skikda Wilaya`,
+      centerX,
+      locationY,
     );
 
-    // Stats cards
-    const cardY = infoY + 84;
+    const dateY = locationY + 46;
+    ctx.fillStyle = "rgba(246,242,232,0.7)";
+    ctx.font = font(500, 30);
+    ctx.fillText(formatDate(campaign.date, lang), centerX, dateY);
+
+    /* ---------- Middle stats: two symmetrical frosted-glass cards ---------- */
     const gap = 24;
     const cardW = (SIZE - margin * 2 - gap) / 2;
-    const cardH = 168;
+    const cardH = 160;
+    const statsY = Math.min(602, Math.max(560, dateY + 60));
     const cards = [
       {
         value: formatNumber(totalTrees, lang),
-        label: isAr ? "شجرة مزروعة" : "trees planted",
+        label: isAr ? "إجمالي الأشجار المغروسة" : "total trees planted",
       },
       {
         value: formatNumber(species.length, lang),
@@ -263,53 +277,57 @@ export default function SiteShareCard({
       const x = isAr
         ? right - cardW - index * (cardW + gap)
         : left + index * (cardW + gap);
-      ctx.fillStyle = "rgba(246,242,232,0.08)";
-      roundRect(ctx, x, cardY, cardW, cardH, 26);
+
+      const glass = ctx.createLinearGradient(x, statsY, x, statsY + cardH);
+      glass.addColorStop(0, "rgba(205,235,216,0.22)");
+      glass.addColorStop(1, "rgba(205,235,216,0.06)");
+      ctx.fillStyle = glass;
+      roundRect(ctx, x, statsY, cardW, cardH, 26);
       ctx.fill();
-      ctx.strokeStyle = "rgba(205,235,216,0.22)";
+      ctx.strokeStyle = "rgba(205,235,216,0.3)";
       ctx.lineWidth = 2;
-      roundRect(ctx, x, cardY, cardW, cardH, 26);
+      roundRect(ctx, x, statsY, cardW, cardH, 26);
       ctx.stroke();
 
-      const centerX = x + cardW / 2;
+      const cardCenterX = x + cardW / 2;
       ctx.textAlign = "center";
       ctx.fillStyle = CREAM;
       ctx.font = font(800, 72);
-      ctx.fillText(card.value, centerX, cardY + 96);
-      ctx.fillStyle = "rgba(205,235,216,0.78)";
+      ctx.fillText(card.value, cardCenterX, statsY + 92);
+      ctx.fillStyle = "rgba(205,235,216,0.82)";
       ctx.font = font(500, 24);
-      ctx.fillText(card.label, centerX, cardY + 134);
+      ctx.fillText(card.label, cardCenterX, statsY + 134);
     });
-    ctx.textAlign = isAr ? "right" : "left";
 
-    // QR card geometry (also used to keep the summary clear of it).
-    const qrSize = 236;
-    const qrPad = 18;
-    const qrX = isAr ? left : right - qrSize;
-    const qrY = SIZE - margin - qrSize;
+    /* ---------- Bottom QR bar: QR left, text strictly to its right ---------- */
+    const barH = 210;
+    const barY = SIZE - margin - barH;
+    const qrSize = 160;
+    const qrX = margin;
+    const qrY = barY + (barH - qrSize) / 2;
+    const textInset = 12;
+    const textLeft = qrX + qrSize + 28;
+    const textRight = SIZE - margin;
+    const textWidth = textRight - textLeft - textInset * 2;
 
-    // Species summary
-    if (species.length > 0) {
-      const summary = species
-        .slice(0, 4)
-        .map((row) =>
-          `${isAr ? row.ar : row.en} ${formatNumber(row.count, lang)}`,
-        )
-        .join("  ·  ");
-      ctx.fillStyle = "rgba(246,242,232,0.82)";
-      ctx.font = font(500, 26);
-      const summaryLines = wrapLines(ctx, summary, SIZE - margin * 2);
-      const summaryY = cardY + cardH + 52;
-      if (summaryY < qrY - 24) {
-        ctx.fillText(summaryLines[0] ?? "", brandX, summaryY);
-      }
-    }
+    // Frosted horizontal bar behind the QR and its caption.
+    const barGlass = ctx.createLinearGradient(0, barY, 0, barY + barH);
+    barGlass.addColorStop(0, "rgba(246,242,232,0.11)");
+    barGlass.addColorStop(1, "rgba(246,242,232,0.05)");
+    ctx.fillStyle = barGlass;
+    roundRect(ctx, left, barY, SIZE - margin * 2, barH, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(205,235,216,0.2)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, left, barY, SIZE - margin * 2, barH, 28);
+    ctx.stroke();
 
-    // QR card
+    // White rounded QR tile (160×160) anchored on the left.
     ctx.fillStyle = "#FFFFFF";
-    roundRect(ctx, qrX, qrY, qrSize, qrSize, 24);
+    roundRect(ctx, qrX, qrY, qrSize, qrSize, 22);
     ctx.fill();
     if (qrCanvas) {
+      const qrPad = 14;
       ctx.drawImage(
         qrCanvas,
         qrX + qrPad,
@@ -319,27 +337,43 @@ export default function SiteShareCard({
       );
     }
 
-    // QR caption
-    const captionX = isAr ? qrX + qrSize + 28 : qrX - 28;
+    // Campaign code badge, confined to the text column.
     ctx.textAlign = isAr ? "right" : "left";
     ctx.direction = isAr ? "rtl" : "ltr";
+    ctx.font = font(700, 28);
+    const codeWidth = ctx.measureText(campaign.id).width;
+    const pillPadX = 22;
+    const pillH = 48;
+    const pillW = Math.min(textWidth, codeWidth + pillPadX * 2);
+    const pillY = barY + 34;
+    const pillX = isAr ? textRight - textInset - pillW : textLeft + textInset;
+    const codeAlignX = isAr
+      ? pillX + pillW - pillPadX
+      : pillX + pillPadX;
+
+    ctx.fillStyle = "rgba(205,235,216,0.18)";
+    roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(205,235,216,0.38)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+    ctx.stroke();
+
     ctx.fillStyle = CREAM;
-    ctx.font = font(700, 30);
-    ctx.fillText(
-      isAr ? "امسح الرمز لفتح بطاقة الموقع" : "Scan to open the site card",
-      captionX,
-      qrY + 86,
-    );
-    ctx.fillStyle = "#A9DDBD";
-    ctx.font = font(700, 30);
-    ctx.fillText(campaign.id, captionX, qrY + 132);
-    ctx.fillStyle = "rgba(246,242,232,0.5)";
-    ctx.font = font(500, 21);
-    ctx.fillText(
-      isAr ? "حملتي — منصة ولاية سكيكدة" : "Hamlati — Skikda Wilaya Platform",
-      captionX,
-      qrY + 176,
-    );
+    ctx.fillText(campaign.id, codeAlignX, pillY + 33);
+
+    // CTA wraps with measureText so it can never reach the QR tile.
+    const cta = isAr
+      ? "امسح الرمز لمتابعة نمو الأشجار"
+      : "Scan to follow the trees' growth";
+    const ctaAlignX = isAr ? textRight - textInset : textLeft + textInset;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = font(700, 34);
+    const ctaLines = wrapLines(ctx, cta, textWidth).slice(0, 2);
+    const ctaStartY = pillY + pillH + 42;
+    ctaLines.forEach((line, index) => {
+      ctx.fillText(line, ctaAlignX, ctaStartY + index * 44);
+    });
 
     // Footer accent
     ctx.fillStyle = "#8FD3A8";
@@ -452,29 +486,14 @@ export default function SiteShareCard({
       )}
       icon={<Sparkles className="size-5" />}
       size="md"
-    >
-      <div className="space-y-3">
-        <div className="relative overflow-hidden rounded-[24px] border border-line bg-forest shadow-inner">
-          <canvas
-            ref={canvasRef}
-            width={SIZE}
-            height={SIZE}
-            className="block h-auto w-full"
-            aria-label={t("معاينة بطاقة الإعلان", "Announcement card preview")}
-          />
-          {!ready && (
-            <div className="absolute inset-0 grid place-items-center bg-forest/60 text-mint">
-              <Loader2 className="size-7 animate-spin" />
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      bodyClassName="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4"
+      footer={
+        <div className="flex gap-3">
           <button
             type="button"
             onClick={handleDownload}
             disabled={!ready || busy !== null}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-brand-dark disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-forest px-4 py-3 text-[12px] font-bold text-white shadow-sm transition hover:bg-brand-dark disabled:opacity-60"
           >
             {busy === "download" ? (
               <Loader2 className="size-4 animate-spin" />
@@ -487,7 +506,7 @@ export default function SiteShareCard({
             type="button"
             onClick={handleShare}
             disabled={!ready || busy !== null}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-brand/25 bg-mint-soft px-4 py-2.5 text-[11.5px] font-bold text-brand-dark transition hover:bg-mint-soft/70 disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-brand/25 bg-mint-soft px-4 py-3 text-[12px] font-bold text-brand-dark transition hover:bg-mint-soft/70 disabled:opacity-60"
           >
             {busy === "share" ? (
               <Loader2 className="size-4 animate-spin" />
@@ -497,11 +516,29 @@ export default function SiteShareCard({
             {t("مشاركة مباشرة", "Share")}
           </button>
         </div>
-        <p className="flex items-center gap-1.5 text-[9px] text-charcoal/40">
-          <ImageDown className="size-3.5 shrink-0" />
+      }
+    >
+      <div className="m-auto flex w-full flex-col items-center gap-3">
+        <div className="relative aspect-square w-full max-w-[360px] overflow-hidden rounded-[24px] border border-line bg-forest shadow-inner sm:max-w-[400px]">
+          <canvas
+            ref={canvasRef}
+            width={SIZE}
+            height={SIZE}
+            className="block h-full w-full"
+            aria-label={t("معاينة بطاقة الإعلان", "Announcement card preview")}
+          />
+          {!ready && (
+            <div className="absolute inset-0 grid place-items-center bg-forest/60 text-mint">
+              <Loader2 className="size-7 animate-spin" />
+            </div>
+          )}
+        </div>
+
+        <p className="flex max-w-[400px] items-start gap-1.5 text-center text-[9px] leading-relaxed text-charcoal/40">
+          <ImageDown className="mt-0.5 size-3.5 shrink-0" />
           {t(
-            "تُنشأ الصورة محلياً على جهازك بدقة عالية ولا تُرسل إلى أي خادم.",
-            "The poster is generated locally on your device at full resolution — nothing is uploaded.",
+            "تُنشأ الصورة محلياً على جهازك بدقة 1080×1080 عالية ولا تُرسل إلى أي خادم.",
+            "The 1080×1080 poster is generated locally on your device at full resolution — nothing is uploaded.",
           )}
         </p>
       </div>
